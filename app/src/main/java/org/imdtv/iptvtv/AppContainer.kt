@@ -87,7 +87,7 @@ class AppContainer(context: Context) {
             p.url, p.username.orEmpty(), p.password.orEmpty(), p.streamFormat, iptvHttp, json, p.userAgent,
         )
         ProviderType.M3U -> M3uSource(p.url, p.epgOverrideUrls, iptvHttp, p.userAgent)
-        ProviderType.DISPATCHARR -> org.imdtv.iptvtv.data.source.DispatcharrSource(p.url, iptvHttp, p.userAgent)
+        ProviderType.DISPATCHARR -> org.imdtv.iptvtv.data.source.DispatcharrSource(p.url, iptvHttp, p.userAgent, p.channelProfile)
         ProviderType.STALKER -> org.imdtv.iptvtv.data.source.StalkerSource(p.id, stalkerLinks.client(p), moviesOff = !p.loads(org.imdtv.iptvtv.data.model.Kind.MOVIE))
         ProviderType.PLEX -> org.imdtv.iptvtv.data.source.PlexSource(p.url, p.password.orEmpty(), plexClientId,
             p.skipLibraries.split(',').filter { it.isNotEmpty() }.toSet(), http, json)
@@ -241,6 +241,7 @@ class AppContainer(context: Context) {
             watching = ::isWatching, scope = background,
             server = org.imdtv.iptvtv.recording.ServerRecorder(db, { p ->
                 p.password?.takeIf { it.isNotBlank() }?.let { org.imdtv.iptvtv.data.source.DispatcharrApi(p.url, it, iptvHttp, json) } }, appContext::getString),
+            activeDispatcharr = providerRepository.activeDispatcharrId,
         )
     }
 

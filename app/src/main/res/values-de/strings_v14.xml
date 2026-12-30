@@ -66,6 +66,8 @@
     <string name="home_uhd_none">Kein UHD-Sender zeigt das gerade</string>
     <string name="set_a_theme_celestial_stream">Celestial Stream</string>
     <string name="pl_theme_desc_celestial_stream">Celestial Glass mit dem Bild der Sendung oben und dem laufenden Sender in einem kleinen Fenster unten rechts.</string>
+    <string name="set_a_theme_cobalt_glass">Cobalt Glass</string>
+    <string name="pl_theme_desc_cobalt_glass">Blaue Glaskacheln auf dunklem Hintergrund, mit kobaltblauer Markierung und Zeitlinie.</string>
     <string name="live_return_key_back">Zurück</string>
     <string name="live_return_press">%1$s drücken für Vollbild</string>
     <string name="live_return_hold">%1$s gedrückt halten für Vollbild</string>
@@ -153,4 +155,6 @@
     <string name="vod_job_director">Regie</string>
     <string name="vod_job_producer">Produktion</string>
     <string name="vod_job_executive_producer">Ausführende Produktion</string>
+    <string name="set_a_matchups">Sport: Begegnung anzeigen</string>
+    <string name="set_a_matchups_expl">Zeigt bei Sportsendungen im TV-Programm, wer spielt, z. B. Bengals at Steelers unter NFL Football, wenn die Programmdaten es angeben. Ab der nächsten Aktualisierung des Programms</string>
 </resources>

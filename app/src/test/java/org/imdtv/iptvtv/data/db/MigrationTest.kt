@@ -213,4 +213,24 @@ class MigrationTest {
             assertEquals(listOf("News", null), row("SELECT title, vodUrl FROM recording"))
         }
     }
+
+    @Test fun v36ToV37AddsTheChannelProfile() {
+        helper.createDatabase(DB, 36).use { db ->
+            db.execSQL("INSERT INTO provider (id,name,type,url,password,streamFormat,epgOverrideUrls,enabled,lastSync) VALUES (1,'p','DISPATCHARR','http://x','k','TS','',0,5)")
+        }
+        helper.runMigrationsAndValidate(DB, 37, true).use { db ->
+            db.query("SELECT name, url, password, enabled, lastSync, channelProfile FROM provider").use { c ->
+                c.moveToFirst(); assertEquals(listOf("p", "http://x", "k", "0", "5", ""), (0 until c.columnCount).map { c.getString(it) })
+            }
+        }
+    }
+
+    @Test fun v37ToV38AddsTheMatchup() {
+        helper.createDatabase(DB, 37).use { db ->
+            db.execSQL("INSERT INTO programme (sourceId,epgChannelKey,start,stop,title,`desc`) VALUES (1,'1|a',1,2,'NFL Football','d')")
+        }
+        helper.runMigrationsAndValidate(DB, 38, true).use { db ->
+            db.query("SELECT title, `desc`, matchup FROM programme").use { c -> c.moveToFirst(); assertEquals(listOf("NFL Football", "d", null), (0..2).map { c.getString(it) }) }
+        }
+    }
 }

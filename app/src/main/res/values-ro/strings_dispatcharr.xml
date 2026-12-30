@@ -12,4 +12,19 @@
     <string name="dis_failed_server">Eșuată pe server</string>
     <string name="dis_save_anyway">Salvează oricum</string>
     <string name="dis_api_key">Cheie API (opțional)</string>
+    <string name="dis_whos_watching">Cine se uită?</string>
+    <string name="dis_profile">Profil de canale</string>
+    <string name="dis_profile_all">Toate canalele</string>
+    <string name="dis_profile_type">Scrie un nume…</string>
+    <string name="dis_profile_hint">Ca în Dispatcharr. Gol: toate canalele</string>
+    <string name="dis_no_profile">Serverul Dispatcharr nu are un profil de canale numit „%1$s”</string>
+    <string name="dis_people_title">Cine folosește acest televizor?</string>
+    <string name="dis_people_expl">Bifează profilurile de canale Dispatcharr de configurat. Fiecare are propriile canale și propriul ghid. Niciunul bifat: o listă cu toate canalele.</string>
+    <string name="dis_people_more">Bifează profilurile de canale de adăugat.</string>
+    <string name="dis_people_ready">Configurate: %1$s. Pentru a schimba, ține apăsat OK pe un canal din ghid și alege „Cine se uită?”.</string>
+    <string name="dis_people_failed">Nu s-au putut încărca: %1$s</string>
+    <string name="dis_profiles_unread">Profilurile de canale nu au putut fi citite. Scrie un nume sau salvează din nou pentru toate canalele.</string>
+    <string name="dis_profiles">Profiluri de canale</string>
+    <string name="dis_profiles_expl">Adaugă canalele altor persoane de pe acest server Dispatcharr</string>
+    <string name="dis_profiles_none">Toate profilurile de canale de pe server sunt configurate</string>
 </resources>

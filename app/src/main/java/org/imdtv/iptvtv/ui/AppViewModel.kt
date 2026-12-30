@@ -99,6 +99,10 @@ data class FormState(
     val job: FormJob = FormJob.ADD, val notice: String? = null, val name: String = "", val m3u: Boolean = false, val guide: Boolean = true, val providerId: Long? = null,
     /** The Dispatcharr key check failed ([error] says why): the form offers Save anyway. */
     val keyAnyway: Boolean = false,
+    /** Dispatcharr's channel profiles to choose from ("" = every channel): who uses this TV. */
+    val people: List<String>? = null,
+    /** They couldn't be read ([error] says so): the form asks for the name. */
+    val profilesUnread: Boolean = false,
 )
 
 /** Navigation stack, provider setup form and the shared player. */
@@ -363,9 +367,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Set by the activity: plays the live channel again (see [back]). */
     var resumeLive: () -> Unit = {}
 
-    /** A blank [name] keeps the automatic one: the URL's host. */
+    /** The channel profiles on the Dispatcharr server at [url]; null = no key, or they can't be read (then the name is typed). */
+    suspend fun channelProfiles(url: String, key: String): List<String>? = if (key.isBlank()) null else try {
+        org.imdtv.iptvtv.data.source.DispatcharrApi(org.imdtv.iptvtv.data.source.dispatcharrBase(url), key.trim(), c.iptvHttp, c.json).profiles()
+    } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("AppViewModel", "Channel profiles not read: $e"); null }
+
+    /** A blank [name] keeps the automatic one: the channel profile's, else the URL's host. */
     fun save(type: ProviderType, url: String, username: String, password: String, epgUrls: String, userAgent: String, editing: ProviderEntity? = null, name: String = "", contentOff: String = "",
-             keyChecked: Boolean = false) {
+             keyChecked: Boolean = false, channelProfile: String = "", askPeople: Boolean = true) {
         val dispatcharr = type == ProviderType.DISPATCHARR
         val trimmed = if (dispatcharr) org.imdtv.iptvtv.data.source.dispatcharrBase(url) else url.trim().trimEnd('/')
         if (Uri.parse(trimmed).host.isNullOrEmpty()) {
@@ -381,7 +390,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // A new or changed key is tried once before saving; what was typed stays in the form if it fails.
             viewModelScope.launch {
                 val access = org.imdtv.iptvtv.data.source.DispatcharrApi(trimmed, key, c.iptvHttp, c.json).check()
-                if (access == org.imdtv.iptvtv.data.source.DispatcharrAccess.OK) save(type, url, username, key, epgUrls, userAgent, editing, name, contentOff, keyChecked = true)
+                if (access == org.imdtv.iptvtv.data.source.DispatcharrAccess.OK) save(type, url, username, key, epgUrls, userAgent, editing, name, contentOff, keyChecked = true, channelProfile, askPeople)
                 else form.value = FormState(keyAnyway = true, error = str(when (access) {
                     org.imdtv.iptvtv.data.source.DispatcharrAccess.KEY_REFUSED -> R.string.dis_key_refused
                     org.imdtv.iptvtv.data.source.DispatcharrAccess.NO_RECORDINGS -> R.string.dis_no_recordings
@@ -393,19 +402,89 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val login = if (dispatcharr) null else username.trim().ifEmpty { null }?.let { if (type == ProviderType.STALKER) it.uppercase() else it }
         val pass = password.ifEmpty { null }
         val agent = userAgent.trim().ifEmpty { null }
+        val profile = if (dispatcharr) channelProfile.trim() else ""
         if (editing != null) {
-            saveEdit(editing, editing.copy(name = name.trim().ifEmpty { Uri.parse(trimmed).host ?: editing.name }, url = trimmed, username = login, password = pass, userAgent = agent))
+            saveEdit(editing, editing.copy(name = name.trim().ifEmpty { profile }.ifEmpty { Uri.parse(trimmed).host ?: editing.name }, url = trimmed, username = login, password = pass, userAgent = agent, channelProfile = profile))
             return
         }
         val entity = ProviderEntity(
-            name = name.trim().ifEmpty { Uri.parse(trimmed).host!! }, type = type, url = trimmed,
+            name = name.trim().ifEmpty { profile }.ifEmpty { Uri.parse(trimmed).host!! }, type = type, url = trimmed,
             username = login, password = pass,
             userAgent = agent, streamFormat = StreamFormat.TS,
             epgOverrideUrls = epgUrls.split('\n', ',', ' ').map { it.trim() }.filter { it.isNotEmpty() },
-            lastSync = null, contentOff = contentOff,
+            lastSync = null, contentOff = contentOff, channelProfile = profile,
         )
+        if (dispatcharr && askPeople && key.isNotEmpty() && profile.isEmpty()) {
+            viewModelScope.launch {
+                val names = channelProfiles(trimmed, key)
+                val offer = names?.let { org.imdtv.iptvtv.data.source.newProfiles(it, c.db.providerDao().all(), trimmed) }
+                if (offer == null) form.value = FormState(error = str(R.string.dis_profiles_unread), profilesUnread = true)
+                else if (offer.all { it.isEmpty() }) importPlaylist(entity)
+                else { peopleOf = entity; form.value = FormState(people = offer) }
+            }
+            return
+        }
+        importPlaylist(entity)
+    }
+
+    /** The Dispatcharr playlist the people being chosen are made from: the one typed in the form, or (it has an id) one already here. */
+    private var peopleOf: ProviderEntity? = null
+
+    /** Who's watching? gets more people: channel profiles [names] of playlist [id]'s server. */
+    fun addPeople(id: Long, names: List<String>) {
+        viewModelScope.launch {
+            peopleOf = provider(id) ?: return@launch
+            if (form.value.busy) return@launch
+            form.value = FormState(people = names, job = FormJob.EDIT)
+            push(Screen.Setup())
+        }
+    }
+
+    /** Back in the list of people: the form again, or the playlist's page. */
+    fun leavePeople() { if (form.value.job == FormJob.EDIT) back() else form.value = FormState() }
+
+    /** The people [picked] (none: every channel) get a playlist each. The first of a new server is the one watching; the others are switched off until picked. */
+    fun choosePeople(picked: List<String>) {
+        val of = peopleOf ?: return
+        val offered = form.value.people
+        fun person(profile: String, off: Boolean) = of.copy(id = 0, lastSync = null, channelProfile = profile, enabled = !off,
+            name = if (picked.size < 2 && of.id == 0L && of.name != Uri.parse(of.url).host) of.name else profile.ifEmpty { Uri.parse(of.url).host!! })
+        if (of.id == 0L) { importPlaylist(person(picked.firstOrNull().orEmpty(), false), picked.drop(1).map { person(it, true) }, people = picked.isNotEmpty()); return }
+        if (picked.isEmpty()) { leavePeople(); return }
+        startImport(FormState(busy = true, load = LoadState.of(), job = FormJob.EDIT, name = of.name, guide = false)) { show ->
+            val people = picked.map { person(it, true) }
+            val (channels, failed) = loadPeople(people, mutableListOf(), show)
+            val not = failed.takeIf { it.isNotEmpty() }?.let { str(R.string.dis_people_failed, it.joinToString()) }
+            if (failed.size == people.size) show { FormState(people = offered, error = not, job = FormJob.EDIT) }
+            else show { it.copy(busy = false, load = null, result = org.imdtv.iptvtv.data.repo.SyncResult(0, channels, 0, 0, 0),
+                notice = listOfNotNull(str(R.string.dis_people_ready, (people.map { p -> p.name } - failed.toSet()).joinToString()), not).joinToString("\n\n")) }
+        }
+    }
+
+    /** Adds and loads [people] one by one, their ids into [added]; one that can't be loaded is left out. Gives how many channels came in and who failed. */
+    private suspend fun loadPeople(people: List<ProviderEntity>, added: MutableList<Long>, show: ((FormState) -> FormState) -> Unit): Pair<Int, List<String>> {
+        var channels = 0
+        val failed = mutableListOf<String>()
+        for (p in people) {
+            show { it.copy(load = LoadState.of()) }
+            val id = withContext(NonCancellable) { c.providerRepository.add(p).also { added += it } }
+            try { channels += c.providerRepository.syncNow(id, onStage = { s -> show { it.copy(load = it.load?.after(s, System.currentTimeMillis())) } }).channels }
+            catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                android.util.Log.w("AppViewModel", "Add a channel profile failed", e)
+                withContext(NonCancellable) { c.providerRepository.remove(id) }
+                added -= id; failed += p.name
+            }
+        }
+        return channels to failed
+    }
+
+    /** [others]: more people of the same Dispatcharr server ([people]: Who's watching? starts at [entity]). */
+    private fun importPlaylist(entity: ProviderEntity, others: List<ProviderEntity> = emptyList(), people: Boolean = false) {
+        val type = entity.type
         startImport(FormState(busy = true, load = LoadState.of(), name = entity.name, m3u = type == ProviderType.M3U)) { show ->
             var id: Long? = null
+            val more = mutableListOf<Long>()
             try {
                 id = withContext(NonCancellable) { c.providerRepository.add(entity) } // cancelled inside, it would be added with no id to undo
                 var missing: String? = null
@@ -419,19 +498,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     missing = str(R.string.set_b_partly_loaded, e.uiText(getApplication()) ?: e::class.simpleName ?: "")
                     org.imdtv.iptvtv.data.repo.SyncResult(0, channels, 0, 0, 0)
                 }
-                val countries = c.db.categoryDao().countryCounts(id)
+                val failed = loadPeople(others, more, show).second
+                val ready = if (others.isEmpty()) null else str(R.string.dis_people_ready, (listOf(entity.name) + (others.map { it.name } - failed.toSet())).joinToString())
+                val notLoaded = if (failed.isEmpty()) null else str(R.string.dis_people_failed, failed.joinToString())
+                val countries = if (others.isEmpty()) c.db.categoryDao().countryCounts(id) else emptyList() // asked for one playlist only
                 currentCoroutineContext().ensureActive() // cancelled at the very end: removed, not half kept
-                if (c.db.channelDao().count(id) > 0) c.providerRepository.setActive(id) // a films-only one leaves Live TV on the playlist in use
+                if (people) c.providerRepository.watchAs(id)
+                else if (c.db.channelDao().count(id) > 0) c.providerRepository.setActive(id) // a films-only one leaves Live TV on the playlist in use
                 hasProvider = true
                 EpgRefreshWorker.runNow(getApplication())
                 // Loaded through a certificate Android refused (LenientTls): said once, here, so the user knows what they accepted.
                 val cert = runCatching { java.net.URI(entity.url).host }.getOrNull()?.takeIf { it in org.imdtv.iptvtv.data.net.LenientTls.untrusted }
                     ?.let { str(R.string.set_b_untrusted_cert) }
-                show { it.copy(busy = false, load = null, result = r, countries = countries, providerId = id, notice = listOfNotNull(cert, missing).joinToString("\n\n").ifEmpty { null }) }
+                show { it.copy(busy = false, load = null, result = r, countries = countries, providerId = id, notice = listOfNotNull(cert, missing, ready, notLoaded).joinToString("\n\n").ifEmpty { null }) }
                 if (countries.size < 2) chooseCountries(null)
             } catch (e: Exception) {
                 // Cancelled or failed: don't leave a half-added provider behind; the user will retry with corrected details.
-                withContext(NonCancellable) { id?.let { c.providerRepository.remove(it) } }
+                withContext(NonCancellable) { (more + listOfNotNull(id)).forEach { c.providerRepository.remove(it) } }
                 currentCoroutineContext().ensureActive() // cancelled: nothing to say (a timeout inside the import is an error, though)
                 android.util.Log.w("AppViewModel", "Add ${type.name} playlist failed", e) // for Send logs on the form
                 show { FormState(error = loadError(e)) }
@@ -551,7 +634,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch { c.providerRepository.update(new); if (stack.value.last() is Screen.Setup) back() }
             return
         }
-        val guide = settings.value.epgUpdateOnPlaylistChange
+        val guide = settings.value.epgUpdateOnPlaylistChange || new.channelProfile != old.channelProfile // its guide is another one
         startImport(FormState(busy = true, load = LoadState.of(), job = FormJob.EDIT, name = new.name, m3u = new.type == ProviderType.M3U, guide = guide)) { show ->
             c.providerRepository.update(new)
             try {

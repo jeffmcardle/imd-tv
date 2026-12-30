@@ -548,6 +548,8 @@ interface EpgDao {
     @Query("UPDATE epg_source SET offsetMinutes = :minutes WHERE providerId = :providerId") suspend fun setOffsetAll(providerId: Long, minutes: Int)
     @Query("UPDATE epg_source SET offsetMinutes = :minutes WHERE id = :id") suspend fun setOffset(id: Long, minutes: Int)
     @Query("UPDATE epg_source SET url = :url WHERE id = :id") suspend fun setUrl(id: Long, url: String)
+    /** Its guide is due again, whenever it was last fetched. */
+    @Query("UPDATE epg_source SET lastFetched = NULL WHERE id = :id") suspend fun clearLastFetched(id: Long)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertChannels(list: List<EpgChannelEntity>)
     @Query("DELETE FROM epg_channel WHERE sourceId = :sourceId") suspend fun deleteChannels(sourceId: Long)

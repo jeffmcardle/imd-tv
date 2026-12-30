@@ -50,8 +50,8 @@ class EpgImporter(
     private val wanted: (suspend (Long) -> (List<Pair<String, String>>) -> Set<String>)? = null,
 ) {
     private val sink: (List<ProgrammeEntity>) -> Unit = programmeSink ?: { l ->
-        db.insertRowsBlocking("programme", listOf("sourceId", "epgChannelKey", "start", "stop", "title", "desc", "episodeNum", "icon", "gen", "ageRating"),
-            l.map { arrayOf(it.sourceId, it.epgChannelKey, it.start, it.stop, it.title, it.desc, it.episodeNum, it.icon, it.gen, it.ageRating) })
+        db.insertRowsBlocking("programme", listOf("sourceId", "epgChannelKey", "start", "stop", "title", "desc", "episodeNum", "icon", "gen", "ageRating", "matchup"),
+            l.map { arrayOf(it.sourceId, it.epgChannelKey, it.start, it.stop, it.title, it.desc, it.episodeNum, it.icon, it.gen, it.ageRating, it.matchup) })
     }
 
     /** Returns the number of programmes stored. */
@@ -130,6 +130,7 @@ class EpgImporter(
                             sourceId = source.id, epgChannelKey = ProgrammeEntity.key(source.id, p.channelId),
                             start = p.start, stop = p.stop, title = p.title, desc = p.desc,
                             episodeNum = p.episodeNum, icon = p.icon, gen = gen, ageRating = p.ageRating,
+                            matchup = org.imdtv.iptvtv.data.repo.matchupOf(p.title, p.subTitle, p.desc, p.categories),
                         )
                         if (batch.size >= batchSize) { sink(ArrayList(batch)); stored += batch.size; batch.clear() }
                     }

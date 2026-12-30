@@ -33,7 +33,7 @@ class ThemesTest {
         val navy = androidx.compose.ui.graphics.Color(0xFF101A3A)
         ThemeId.entries.forEach { assertEquals(it.name, navy, themeOf(it).menuColor()) }
         val white = org.imdtv.iptvtv.data.settings.CustomColours(null, 0xFFFFFFFF, null, null)
-        for (id in listOf(ThemeId.CELESTIAL_GLASS, ThemeId.CELESTIAL_STREAM, ThemeId.LIQUID_GLASS, ThemeId.TV_FRIEND, ThemeId.GAMESTATION)) {
+        for (id in listOf(ThemeId.CELESTIAL_GLASS, ThemeId.CELESTIAL_STREAM, ThemeId.COBALT_GLASS, ThemeId.LIQUID_GLASS, ThemeId.TV_FRIEND, ThemeId.GAMESTATION)) {
             ThemeColour.entries.drop(1).filter { it != ThemeColour.CUSTOM }.forEach { c -> assertTrue("$id $c", themeOf(id, c).menuColor() != navy) }
             assertTrue(id.name, themeOf(id, ThemeColour.CUSTOM, custom = white).menuColor().let { it.red < .45f })
         }
@@ -57,7 +57,7 @@ class ThemesTest {
     /** Theme mode › Dark: every colour's background is darker than its light version, in both glass themes. */
     @Test fun darkIsDarkerForEveryColour() {
         fun sum(c: ThemeColors) = c.bg.sumOf { (it.red + it.green + it.blue).toDouble() }
-        for (id in listOf(ThemeId.CELESTIAL_GLASS, ThemeId.LIQUID_GLASS, ThemeId.TV_FRIEND)) ThemeColour.entries.forEach { c ->
+        for (id in listOf(ThemeId.CELESTIAL_GLASS, ThemeId.COBALT_GLASS, ThemeId.LIQUID_GLASS, ThemeId.TV_FRIEND)) ThemeColour.entries.forEach { c ->
             assertTrue("$id $c", sum(colorsOf(id, c, dark = true)) < sum(colorsOf(id, c)))
             assertTrue("$id $c", colorsOf(id, c, dark = true).bg.all { it.alpha == 1f })
         }
@@ -79,10 +79,18 @@ class ThemesTest {
         assertTrue(colorsOf(ThemeId.TV_FRIEND, ThemeColour.RED).bg[0] != colorsOf(ThemeId.TV_FRIEND).bg[0])
     }
 
+    /** Cobalt Glass: white text on its cobalt highlight, whatever the preset; a light custom accent gets black. */
+    @Test fun cobaltHighlightStaysReadable() {
+        val white = androidx.compose.ui.graphics.Color.White
+        ThemeColour.entries.forEach { c -> colorsOf(ThemeId.COBALT_GLASS, c).let { assertEquals(c.name, white, it.onFocus); assertTrue(c.name, it.focus.red + it.focus.green + it.focus.blue < 1.8f) } }
+        val yellow = org.imdtv.iptvtv.data.settings.CustomColours(0xFFFFE000, null, null, null)
+        assertEquals(androidx.compose.ui.graphics.Color.Black, colorsOf(ThemeId.COBALT_GLASS, ThemeColour.CUSTOM, custom = yellow).onFocus)
+    }
+
     @Test fun everyThemeHasColours() {
         ThemeId.entries.forEach { assertTrue(it.name, colorsOf(it).bg.size >= 2) }
     }
 
     @Test fun interForTheGlassThemesTvFriendAndCelestialQ() = assertEquals(
-        setOf(ThemeId.CELESTIAL_GLASS, ThemeId.CELESTIAL_STREAM, ThemeId.LIQUID_GLASS, ThemeId.TV_FRIEND, ThemeId.CELESTIAL_Q), ThemeId.entries.filter { themeFont(it) == Inter }.toSet())
+        setOf(ThemeId.CELESTIAL_GLASS, ThemeId.CELESTIAL_STREAM, ThemeId.COBALT_GLASS, ThemeId.LIQUID_GLASS, ThemeId.TV_FRIEND, ThemeId.CELESTIAL_Q), ThemeId.entries.filter { themeFont(it) == Inter }.toSet())
 }

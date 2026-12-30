@@ -12,4 +12,19 @@
     <string name="dis_failed_server">Mislukt op de server</string>
     <string name="dis_save_anyway">Toch opslaan</string>
     <string name="dis_api_key">API-sleutel (optioneel)</string>
+    <string name="dis_whos_watching">Wie kijkt er?</string>
+    <string name="dis_profile">Zenderprofiel</string>
+    <string name="dis_profile_all">Alle zenders</string>
+    <string name="dis_profile_type">Typ een naam…</string>
+    <string name="dis_profile_hint">Zoals in Dispatcharr. Leeg: alle zenders</string>
+    <string name="dis_no_profile">De Dispatcharr-server heeft geen zenderprofiel met de naam ‘%1$s’</string>
+    <string name="dis_people_title">Wie gebruikt deze tv?</string>
+    <string name="dis_people_expl">Vink de Dispatcharr-zenderprofielen aan die je wilt instellen. Elk krijgt eigen zenders en een eigen gids. Niets aangevinkt: één afspeellijst met alle zenders.</string>
+    <string name="dis_people_more">Vink de zenderprofielen aan die je wilt toevoegen.</string>
+    <string name="dis_people_ready">Ingesteld: %1$s. Houd om te wisselen OK ingedrukt op een zender in de gids en kies ‘Wie kijkt er?’.</string>
+    <string name="dis_people_failed">Kon niet worden geladen: %1$s</string>
+    <string name="dis_profiles_unread">De zenderprofielen konden niet worden gelezen. Typ een naam of sla opnieuw op voor alle zenders.</string>
+    <string name="dis_profiles">Zenderprofielen</string>
+    <string name="dis_profiles_expl">Zenders van anderen toevoegen vanaf deze Dispatcharr-server</string>
+    <string name="dis_profiles_none">Alle zenderprofielen op de server zijn ingesteld</string>
 </resources>

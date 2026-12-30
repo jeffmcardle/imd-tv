@@ -126,7 +126,7 @@ fun LiveGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
 
         // Glass and Liquid: the grid runs off the right edge and stops 12dp above the bottom, so the last row's border shows; GuideGrid splits it into 5–9 whole rows.
         // #187: docked, the list takes ~290dp, so a 1½-hour window (scrolling an hour on) keeps the highlighted programme on screen.
-        val grid = (if (backdrop != null) LIQUID_GRID else GLASS_GRID).copy(gap = if (rows > 5) 2.dp else 4.dp).let { if (docked) it.copy(windowMin = 90) else it }
+        val grid = (if (backdrop != null) LIQUID_GRID else if (LocalTheme.current.id == org.imdtv.iptvtv.data.settings.ThemeId.COBALT_GLASS) COBALT_GRID else GLASS_GRID).copy(gap = if (rows > 5) 2.dp else 4.dp).let { if (docked) it.copy(windowMin = 90) else it }
         GuideGrid(vm, state, grid, onFullScreen, onLeftAtStart = { state.railOpen = true }, rows = rows, covered = if (smallPlayer && vm.cursor.collectAsState().value != null) SMALL_PLAYER_TOP - 12.dp else 0.dp, // only a later programme can be under it
             modifier = Modifier.backOpensRail(vm, state).padding(start = gridStart, top = gridTop, bottom = 12.dp).fillMaxSize().glass(blur = false).padding(inset)) // no backdrop patch on the grid: the performance gate (ledger)
         if (smallPlayer) SmallPlayer(vm, screen, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 27.dp)) // TV-safe: at 16 dp a set that crops the picture cut its right side (user, 29 Dec)

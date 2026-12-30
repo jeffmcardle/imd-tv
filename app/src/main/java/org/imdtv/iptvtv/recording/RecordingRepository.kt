@@ -4,7 +4,9 @@ import kotlinx.coroutines.CoroutineScope
 import org.imdtv.iptvtv.R
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,6 +42,8 @@ class RecordingRepository(
     private val now: () -> Long = System::currentTimeMillis,
     /** Dispatcharr channels with a key record on the server. */
     val server: ServerRecorder? = null,
+    /** The playlist in use when it's a Dispatcharr one (see [shownOnce]). */
+    private val activeDispatcharr: Flow<Long?> = flowOf(null),
 ) {
     private val dao = db.recordingDao()
     val prompt = MutableStateFlow<Prompt?>(null)
@@ -48,9 +52,10 @@ class RecordingRepository(
     /** "Keep recording" was picked: further plays are refused with a notice, not asked again, until recordings end. */
     private var declined = false
 
-    fun observe(): Flow<List<RecordingEntity>> = dao.observeAll()
+    fun observe(): Flow<List<RecordingEntity>> = combine(dao.observeAll(), activeDispatcharr) { rows, active -> shownOnce(rows, active) }
 
-    /** (channelId, programmeStart) of programmes scheduled or recording: the guide's red dot and the menus' mark. */
+    /** (channelId, programmeStart) of programmes scheduled or recording: the guide's red dot and the menus' mark.
+     *  Every playlist's: each mirror carries its own playlist's channel, so none is marked twice. */
     fun marks(): Flow<Set<Pair<Long, Long>>> = dao.observeAll().map { l ->
         l.filter { it.status == RecStatus.SCHEDULED || it.status == RecStatus.RECORDING }
             .mapNotNullTo(HashSet()) { r -> r.channelId?.let { c -> r.programmeStart?.let { c to it } } }

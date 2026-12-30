@@ -84,7 +84,7 @@ private val SIMPLE_GROUPS = setOf(SettingsGroup.PLAYLISTS, SettingsGroup.SYSTEM,
 @OptIn(ExperimentalComposeUiApi::class)
 /** Left: groups. Right: the focused group's rows. Back in the rows returns to the groups; Back there pops the screen. */
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlaylist: (Long) -> Unit, onDeletePlaylist: (Long) -> Unit, onUsePlaylist: (Long) -> Unit,
+fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlaylist: (Long) -> Unit, onDeletePlaylist: (Long) -> Unit, onUsePlaylist: (Long) -> Unit, onAddPeople: (Long, List<String>) -> Unit,
                    initialGroup: SettingsGroup = SettingsGroup.PLAYLISTS) {
     val s by vm.settings.collectAsState()
     // Back from Edit playlist (Settings left composition meanwhile): reopen that playlist's page.
@@ -211,7 +211,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
     BackHandler(enabled = inRows) { runCatching { groupFocus.requestFocus() } }
 
     // A colour picked for Celestial Glass or TV Friend shows here too (users, 22 Dec: Settings kept the default blue); the default keeps its own look.
-    val picked = LocalTheme.current.id in setOf(org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_STREAM, org.imdtv.iptvtv.data.settings.ThemeId.TV_FRIEND) &&
+    val picked = LocalTheme.current.id in setOf(org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_STREAM, org.imdtv.iptvtv.data.settings.ThemeId.COBALT_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.TV_FRIEND) &&
         vm.settings.collectAsState().value.themeColour != org.imdtv.iptvtv.data.settings.ThemeColour.DEFAULT
     Box(Modifier.fillMaxSize().then(if (picked) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(LocalTheme.current.colors.bg))
         else Modifier.themeBackground(LocalTheme.current.colors.vodBg))) {
@@ -271,7 +271,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                 }
             }
             playlist?.let { id ->
-                PlaylistPage(vm, id, pane, rowsFocus, { vm.playlistToReopen = it; onEditPlaylist(it) }, onDeletePlaylist, onUsePlaylist) { park(); reopenPlaylist = id; playlist = null }
+                PlaylistPage(vm, id, pane, rowsFocus, { vm.playlistToReopen = it; onEditPlaylist(it) }, onDeletePlaylist, onUsePlaylist, { i, names -> vm.playlistToReopen = i; onAddPeople(i, names) }) { park(); reopenPlaylist = id; playlist = null }
             }
             // A server's playlist page opens over its Media servers page, which comes back on closing it.
             server?.takeIf { playlist == null }?.let { t ->
@@ -441,8 +441,8 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                         SimpleModeRow(s.simpleMode, if (s.simpleMode) first else Modifier) { on -> vm.update { it.copy(simpleMode = on) } }
                         LanguageChoiceRow()
                         if (!s.simpleMode) {
-                            SwitchRow(stringResource(R.string.set_b_whats_new_on), stringResource(R.string.set_b_whats_new_on_expl), s.whatsNewOn) { on -> vm.update { it.copy(whatsNewOn = on) } }
-                            SwitchRow(stringResource(R.string.set_b_update_check), stringResource(R.string.set_b_update_check_expl), s.updateCheck) { on -> vm.update { it.copy(updateCheck = on) } }
+                            if (org.imdtv.iptvtv.BuildConfig.UPDATER) SwitchRow(stringResource(R.string.set_b_whats_new_on), stringResource(R.string.set_b_whats_new_on_expl), s.whatsNewOn) { on -> vm.update { it.copy(whatsNewOn = on) } }
+                            if (org.imdtv.iptvtv.BuildConfig.UPDATER) SwitchRow(stringResource(R.string.set_b_update_check), stringResource(R.string.set_b_update_check_expl), s.updateCheck) { on -> vm.update { it.copy(updateCheck = on) } }
                             var confirmHistory by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                             val historyCleared = stringResource(R.string.set_b_clear_history)
                             val cleared = stringResource(R.string.set_b_history_cleared)

@@ -12,4 +12,19 @@
     <string name="dis_failed_server">Dështoi në server</string>
     <string name="dis_save_anyway">Ruaje gjithsesi</string>
     <string name="dis_api_key">Çelësi API (opsional)</string>
+    <string name="dis_whos_watching">Kush po shikon?</string>
+    <string name="dis_profile">Profili i kanaleve</string>
+    <string name="dis_profile_all">Të gjitha kanalet</string>
+    <string name="dis_profile_type">Shkruani një emër…</string>
+    <string name="dis_profile_hint">Si në Dispatcharr. Bosh: të gjitha kanalet</string>
+    <string name="dis_no_profile">Serveri Dispatcharr nuk ka profil kanalesh me emrin “%1$s”</string>
+    <string name="dis_people_title">Kush e përdor këtë TV?</string>
+    <string name="dis_people_expl">Zgjidhni profilet e kanaleve të Dispatcharr për t’u konfiguruar. Secili ka kanalet dhe guidën e vet. Pa zgjedhje: një listë me të gjitha kanalet.</string>
+    <string name="dis_people_more">Zgjidhni profilet e kanaleve për t’u shtuar.</string>
+    <string name="dis_people_ready">U konfiguruan: %1$s. Për të ndërruar, mbani shtypur OK mbi një kanal në guidë dhe zgjidhni “Kush po shikon?”.</string>
+    <string name="dis_people_failed">Nuk u ngarkuan dot: %1$s</string>
+    <string name="dis_profiles_unread">Profilet e kanaleve nuk u lexuan dot. Shkruani një emër ose ruani përsëri për të gjitha kanalet.</string>
+    <string name="dis_profiles">Profilet e kanaleve</string>
+    <string name="dis_profiles_expl">Shtoni kanalet e personave të tjerë nga ky server Dispatcharr</string>
+    <string name="dis_profiles_none">Të gjitha profilet e kanaleve në server janë konfiguruar</string>
 </resources>

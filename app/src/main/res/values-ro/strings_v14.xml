@@ -66,6 +66,8 @@
     <string name="home_uhd_none">Niciun canal UHD nu transmite acest program</string>
     <string name="set_a_theme_celestial_stream">Celestial Stream</string>
     <string name="pl_theme_desc_celestial_stream">Celestial Glass cu imaginea emisiunii sus și canalul care rulează într-o fereastră mică în dreapta jos.</string>
+    <string name="set_a_theme_cobalt_glass">Cobalt Glass</string>
+    <string name="pl_theme_desc_cobalt_glass">Plăci de sticlă albastră pe fundal închis, cu evidențiere și linie a orei albastru cobalt.</string>
     <string name="live_return_key_back">Înapoi</string>
     <string name="live_return_press">Apasă %1$s pentru a reveni la ecran complet</string>
     <string name="live_return_hold">Ține apăsat %1$s pentru a reveni la ecran complet</string>
@@ -153,4 +155,6 @@
     <string name="vod_job_director">Regie</string>
     <string name="vod_job_producer">Producție</string>
     <string name="vod_job_executive_producer">Producție executivă</string>
+    <string name="set_a_matchups">Sport: arată meciul</string>
+    <string name="set_a_matchups_expl">Adaugă cine joacă la programele sportive din ghid, de ex. Bengals at Steelers sub NFL Football, dacă datele lui o spun. De la următoarea actualizare a ghidului</string>
 </resources>

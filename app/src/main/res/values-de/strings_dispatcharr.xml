@@ -12,4 +12,19 @@
     <string name="dis_failed_server">Auf dem Server fehlgeschlagen</string>
     <string name="dis_save_anyway">Trotzdem speichern</string>
     <string name="dis_api_key">API-Schlüssel (optional)</string>
+    <string name="dis_whos_watching">Wer schaut?</string>
+    <string name="dis_profile">Kanalprofil</string>
+    <string name="dis_profile_all">Alle Sender</string>
+    <string name="dis_profile_type">Name eingeben…</string>
+    <string name="dis_profile_hint">Wie in Dispatcharr. Leer: alle Sender</string>
+    <string name="dis_no_profile">Der Dispatcharr-Server hat kein Kanalprofil namens „%1$s“</string>
+    <string name="dis_people_title">Wer nutzt diesen Fernseher?</string>
+    <string name="dis_people_expl">Wähle die Dispatcharr-Kanalprofile, die eingerichtet werden sollen. Jedes bekommt eigene Sender und einen eigenen TV-Guide. Ohne Auswahl: eine Playlist mit allen Sendern.</string>
+    <string name="dis_people_more">Wähle die Kanalprofile, die hinzugefügt werden sollen.</string>
+    <string name="dis_people_ready">Eingerichtet: %1$s. Zum Wechseln im TV-Guide OK auf einem Sender gedrückt halten und „Wer schaut?“ wählen.</string>
+    <string name="dis_people_failed">Konnte nicht geladen werden: %1$s</string>
+    <string name="dis_profiles_unread">Die Kanalprofile konnten nicht gelesen werden. Gib einen Namen ein oder speichere erneut für alle Sender.</string>
+    <string name="dis_profiles">Kanalprofile</string>
+    <string name="dis_profiles_expl">Sender anderer Personen von diesem Dispatcharr-Server hinzufügen</string>
+    <string name="dis_profiles_none">Alle Kanalprofile des Servers sind eingerichtet</string>
 </resources>

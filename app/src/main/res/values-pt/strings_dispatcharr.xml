@@ -12,4 +12,19 @@
     <string name="dis_failed_server">Falhou no servidor</string>
     <string name="dis_save_anyway">Guardar mesmo assim</string>
     <string name="dis_api_key">Chave API (opcional)</string>
+    <string name="dis_whos_watching">Quem está a ver?</string>
+    <string name="dis_profile">Perfil de canais</string>
+    <string name="dis_profile_all">Todos os canais</string>
+    <string name="dis_profile_type">Escrever um nome…</string>
+    <string name="dis_profile_hint">Como no Dispatcharr. Vazio: todos os canais</string>
+    <string name="dis_no_profile">O servidor Dispatcharr não tem um perfil de canais chamado “%1$s”</string>
+    <string name="dis_people_title">Quem usa esta TV?</string>
+    <string name="dis_people_expl">Marque os perfis de canais do Dispatcharr a configurar. Cada um tem os seus próprios canais e guia. Nenhum marcado: uma lista com todos os canais.</string>
+    <string name="dis_people_more">Marque os perfis de canais a adicionar.</string>
+    <string name="dis_people_ready">Configurados: %1$s. Para mudar, mantenha OK premido num canal do guia e escolha «Quem está a ver?».</string>
+    <string name="dis_people_failed">Não foi possível carregar: %1$s</string>
+    <string name="dis_profiles_unread">Não foi possível ler os perfis de canais. Escreva um nome ou guarde novamente para todos os canais.</string>
+    <string name="dis_profiles">Perfis de canais</string>
+    <string name="dis_profiles_expl">Adicionar os canais de outras pessoas deste servidor Dispatcharr</string>
+    <string name="dis_profiles_none">Todos os perfis de canais do servidor estão configurados</string>
 </resources>

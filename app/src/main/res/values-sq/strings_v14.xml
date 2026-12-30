@@ -66,6 +66,8 @@
     <string name="home_uhd_none">Asnjë kanal UHD nuk po e shfaq këtë</string>
     <string name="set_a_theme_celestial_stream">Celestial Stream</string>
     <string name="pl_theme_desc_celestial_stream">Celestial Glass me figurën e programit lart dhe kanalin që po luhet në një dritare të vogël poshtë djathtas.</string>
+    <string name="set_a_theme_cobalt_glass">Cobalt Glass</string>
+    <string name="pl_theme_desc_cobalt_glass">Pllaka xhami blu mbi sfond të errët, me theksim dhe vijë të orës në blu kobalti.</string>
     <string name="live_return_key_back">Prapa</string>
     <string name="live_return_press">Shtypni %1$s për t’u kthyer në ekran të plotë</string>
     <string name="live_return_hold">Mbani %1$s për t’u kthyer në ekran të plotë</string>
@@ -153,4 +155,6 @@
     <string name="vod_job_director">Regjia</string>
     <string name="vod_job_producer">Produksioni</string>
     <string name="vod_job_executive_producer">Produksioni ekzekutiv</string>
+    <string name="set_a_matchups">Sport: shfaq ndeshjen</string>
+    <string name="set_a_matchups_expl">Shton kush luan te programet sportive të guidës, p.sh. Bengals at Steelers nën NFL Football, kur e thonë të dhënat e saj. Nga përditësimi i ardhshëm i guidës</string>
 </resources>

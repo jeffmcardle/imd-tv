@@ -126,10 +126,13 @@ private fun ChannelTile(ch: ChannelEntity, name: String, p: GuideProgramme?, now
             Box(Modifier.fillMaxWidth().height(66.dp).clip(RoundedCornerShape(6.dp)).background(Color(if (f) 0xE61B2244 else 0x331B2244)).padding(6.dp)) { ChannelLogo(ch, logos, Modifier.fillMaxSize()) }
             val fg = if (f) Color.Black else Color.White
             // With no programme to show, a long name has both lines.
-            Column(Modifier.padding(top = 6.dp).height(36.dp)) {
+            // Sport: a line for who plays, on every tile so they stay the same height.
+            val matchups = org.imdtv.iptvtv.ui.LocalSportsMatchups.current
+            Column(Modifier.padding(top = 6.dp).height(if (matchups) 52.dp else 36.dp)) {
                 Text(name, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = if (p == null) 2 else 1, overflow = if (f && p != null) TextOverflow.Clip else TextOverflow.Ellipsis,
                     modifier = if (f && p != null) Modifier.marquee(3) else Modifier)
                 if (p != null) Text(p.title, fontSize = 12.sp, lineHeight = 16.sp, color = fg.copy(alpha = .75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (matchups) p?.matchup?.let { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = fg.copy(alpha = .75f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp).background(if (p == null) Color.Transparent else fg.copy(alpha = .2f))) {
                 if (p != null) Box(Modifier.fillMaxWidth(org.imdtv.iptvtv.ui.home.progressOf(p, now)).height(3.dp).background(fg))

@@ -75,6 +75,7 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
 
     /** After an update (not a fresh install), fetches this version's release notes once. Offline: tries next launch. */
     suspend fun checkWhatsNew() = withContext(Dispatchers.IO) {
+        if (!BuildConfig.UPDATER) return@withContext
         val v = BuildConfig.VERSION_NAME
         if (prefs.data.first()[notesSeen] == v) return@withContext
         val pkg = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -94,6 +95,7 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
 
     /** Asks GitHub for the latest release; [manual] ignores the 1-hour spacing and "Later". Returns false on failure. */
     suspend fun check(manual: Boolean = false): Boolean = withContext(Dispatchers.IO) {
+        if (!BuildConfig.UPDATER) return@withContext true
         if (!manual && System.currentTimeMillis() - lastCheck < CHECK_EVERY_MS) return@withContext true
         val release = try {
             release("latest")

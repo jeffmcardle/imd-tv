@@ -1,6 +1,7 @@
 package org.imdtv.iptvtv.ui.settings
 
 import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.launch
 import org.imdtv.iptvtv.R
 
 import androidx.activity.compose.BackHandler
@@ -111,7 +112,7 @@ fun PlaylistUpdateRow(vm: SettingsViewModel) {
 @Composable
 fun PlaylistPage(
     vm: SettingsViewModel, id: Long, modifier: Modifier, first: FocusRequester,
-    onEdit: (Long) -> Unit, onDelete: (Long) -> Unit, onUse: (Long) -> Unit, onClose: () -> Unit,
+    onEdit: (Long) -> Unit, onDelete: (Long) -> Unit, onUse: (Long) -> Unit, onPeople: (Long, List<String>) -> Unit, onClose: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
     val providers by vm.providers.collectAsState()
@@ -154,6 +155,7 @@ fun PlaylistPage(
             else providers.filter { it.id != id && it.enabled }.minByOrNull { it.type.mediaServer }?.let { vm.setEnabled(id, false); onUse(it.id) }
         }
         if (p.type == org.imdtv.iptvtv.data.db.ProviderType.XTREAM) AccountRow(vm, p)
+        if (p.type == org.imdtv.iptvtv.data.db.ProviderType.DISPATCHARR && !p.password.isNullOrBlank()) ProfilesRow(vm, p) { onPeople(id, it) }
         SettingRow(stringResource(if (plex) R.string.set_a_update_server else R.string.set_a_update_playlist), update[id] ?: updatedLabel(p.lastSync), null) { vm.updatePlaylist(id) }
         listOf(org.imdtv.iptvtv.data.model.Kind.LIVE to R.string.set_a_kind_live, org.imdtv.iptvtv.data.model.Kind.MOVIE to R.string.set_a_kind_movies, org.imdtv.iptvtv.data.model.Kind.SERIES to R.string.set_a_kind_series).filter { !plex || it.first != org.imdtv.iptvtv.data.model.Kind.LIVE }.forEach { (kind, labelRes) ->
             val on = p.loads(kind)
@@ -177,6 +179,21 @@ fun PlaylistPage(
             null, busy = deleting,
         ) { if (deleting) Unit else if (confirmDelete) onDelete(id) else confirmDelete = true }
 
+    }
+}
+
+/** Dispatcharr: OK reads the server's channel profiles and offers the ones not set up here ([onFound]). */
+@Composable
+private fun ProfilesRow(vm: SettingsViewModel, p: ProviderEntity, onFound: (List<String>) -> Unit) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var said by remember { mutableStateOf(R.string.dis_profiles_expl) }
+    SettingRow(stringResource(R.string.dis_profiles), stringResource(said), null) {
+        if (said != R.string.live_looking) scope.launch {
+            said = R.string.live_looking
+            val names = vm.newProfiles(p)
+            said = if (names == null) R.string.dis_unreachable else if (names.isEmpty()) R.string.dis_profiles_none else R.string.dis_profiles_expl
+            if (!names.isNullOrEmpty()) onFound(names)
+        }
     }
 }
 

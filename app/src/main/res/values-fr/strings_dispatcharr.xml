@@ -12,4 +12,19 @@
     <string name="dis_failed_server">Échec sur le serveur</string>
     <string name="dis_save_anyway">Enregistrer quand même</string>
     <string name="dis_api_key">Clé API (facultatif)</string>
+    <string name="dis_whos_watching">Qui regarde ?</string>
+    <string name="dis_profile">Profil de chaînes</string>
+    <string name="dis_profile_all">Toutes les chaînes</string>
+    <string name="dis_profile_type">Saisir un nom…</string>
+    <string name="dis_profile_hint">Comme dans Dispatcharr. Vide : toutes les chaînes</string>
+    <string name="dis_no_profile">Le serveur Dispatcharr n\'a pas de profil de chaînes nommé « %1$s »</string>
+    <string name="dis_people_title">Qui utilise cette TV ?</string>
+    <string name="dis_people_expl">Cochez les profils de chaînes Dispatcharr à configurer. Chacun a ses propres chaînes et son guide. Aucun coché : une playlist avec toutes les chaînes.</string>
+    <string name="dis_people_more">Cochez les profils de chaînes à ajouter.</string>
+    <string name="dis_people_ready">Configurés : %1$s. Pour changer, maintenez OK sur une chaîne du guide et choisissez « Qui regarde ? ».</string>
+    <string name="dis_people_failed">Chargement impossible : %1$s</string>
+    <string name="dis_profiles_unread">Impossible de lire les profils de chaînes. Saisissez un nom, ou enregistrez à nouveau pour toutes les chaînes.</string>
+    <string name="dis_profiles">Profils de chaînes</string>
+    <string name="dis_profiles_expl">Ajouter les chaînes d’autres personnes depuis ce serveur Dispatcharr</string>
+    <string name="dis_profiles_none">Tous les profils de chaînes du serveur sont configurés</string>
 </resources>

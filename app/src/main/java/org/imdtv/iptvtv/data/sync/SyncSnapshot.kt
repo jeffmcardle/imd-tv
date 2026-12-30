@@ -16,9 +16,10 @@ data class SyncSnapshot(val backup: Backup, val logins: List<SLogin?>, val activ
 @Serializable
 data class SRecent(val channel: String, val at: Long)
 
-/** One playlist's watch history, sent both ways between a follower and its master; the playlist is known by [type], [url] and [username]. Only ever sent encrypted. */
+/** One playlist's watch history, sent both ways between a follower and its master; the playlist is known by [type], [url], [username] and Dispatcharr's channel [profile]. Only ever sent encrypted. */
 @Serializable
-data class SHistory(val type: String, val url: String, val username: String?, val progress: List<org.imdtv.iptvtv.data.backup.BProgress>, val recents: List<SRecent>)
+data class SHistory(val type: String, val url: String, val username: String?, val progress: List<org.imdtv.iptvtv.data.backup.BProgress>, val recents: List<SRecent>,
+                    val profile: String = "")
 
 internal val syncJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 

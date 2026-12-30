@@ -33,7 +33,7 @@ data class DispatcharrChannel(val id: Int, val tvgId: String?)
 /** Any other non-2xx answer from the Dispatcharr API. */
 class DispatcharrHttp(val code: Int) : IOException("Dispatcharr API: HTTP $code")
 
-/** Dispatcharr's REST API, for recordings only (channels and guide come from its outputs). The key goes in a header, never a URL or log. */
+/** Dispatcharr's REST API, for recordings and the channel profiles' names (channels and guide come from its outputs). The key goes in a header, never a URL or log. */
 class DispatcharrApi(private val base: String, private val key: String, http: OkHttpClient, private val json: Json) {
     // No redirects: OkHttp would carry X-API-Key to wherever one points.
     private val http = http.newBuilder().followRedirects(false).followSslRedirects(false).build()
@@ -64,6 +64,9 @@ class DispatcharrApi(private val base: String, private val key: String, http: Ok
     } catch (e: DispatcharrHttp) {
         if (e.code == 401 || e.code == 403) DispatcharrAccess.KEY_REFUSED else DispatcharrAccess.UNREACHABLE
     } catch (e: IOException) { DispatcharrAccess.UNREACHABLE }
+
+    /** The channel profiles' names. */
+    suspend fun profiles(): List<String> = list(call("GET", "channels/profiles/")).mapNotNull { it.str("name") }
 
     /** Channel uuid (the last part of its M3U stream link) → the API's channel. */
     suspend fun channelIds(): Map<String, DispatcharrChannel> = list(call("GET", "channels/channels/"))

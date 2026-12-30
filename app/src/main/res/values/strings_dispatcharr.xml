@@ -12,4 +12,19 @@
     <string name="dis_failed_server">Failed on the server</string>
     <string name="dis_save_anyway">Save Anyway</string>
     <string name="dis_api_key">API Key (optional)</string>
+    <string name="dis_whos_watching">Who\'s Watching?</string>
+    <string name="dis_profile">Channel Profile</string>
+    <string name="dis_profile_all">All channels</string>
+    <string name="dis_profile_type">Type a name…</string>
+    <string name="dis_profile_hint">As in Dispatcharr. Blank: all channels</string>
+    <string name="dis_no_profile">The Dispatcharr server has no channel profile called “%1$s”</string>
+    <string name="dis_people_title">Who Uses This TV?</string>
+    <string name="dis_people_expl">Tick the Dispatcharr channel profiles to set up. Each gets its own channels and guide. None ticked: one playlist with every channel.</string>
+    <string name="dis_people_more">Tick the channel profiles to add.</string>
+    <string name="dis_people_ready">Set up: %1$s. To switch, hold OK on a channel in the guide and pick Who\'s Watching?</string>
+    <string name="dis_people_failed">Couldn\'t be loaded: %1$s</string>
+    <string name="dis_profiles_unread">The channel profiles couldn\'t be read. Type a name, or save again for all channels.</string>
+    <string name="dis_profiles">Channel Profiles</string>
+    <string name="dis_profiles_expl">Add other people\'s channels from this Dispatcharr server</string>
+    <string name="dis_profiles_none">Every channel profile on the server is set up</string>
 </resources>

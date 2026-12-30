@@ -65,7 +65,13 @@ import org.imdtv.iptvtv.ui.FocusBox
 import org.imdtv.iptvtv.ui.clockTime
 import org.imdtv.iptvtv.ui.onLongOk
 import kotlinx.coroutines.launch
+import org.imdtv.iptvtv.ui.theme.COBALT_CHANNEL
+import org.imdtv.iptvtv.ui.theme.COBALT_CHANNEL_ON_ROW
+import org.imdtv.iptvtv.ui.theme.COBALT_EMPTY
+import org.imdtv.iptvtv.ui.theme.COBALT_PAST
 import org.imdtv.iptvtv.ui.theme.LocalTheme
+import org.imdtv.iptvtv.ui.theme.cobaltGlass
+import org.imdtv.iptvtv.ui.theme.cobaltHighlight
 
 /** How a theme draws the timeline grid. A field is added by the first theme that needs it. */
 data class GridStyle(
@@ -86,6 +92,8 @@ data class GridStyle(
     val roundedCells: Boolean = false,
     /** Celestial Q (Sky Q photo, 15 Dec): thin lines between programmes, the focused channel a lighter band to the cell's edge, no gap before the programmes. */
     val sky: Boolean = false,
+    /** Cobalt Glass: tinted glass tiles, only the programme filled with the highlight, a cobalt now line with the time on it. */
+    val cobalt: Boolean = false,
     /** Set by [forGuide]: scales the guide's fonts to the row height; [lines] is the max lines for names and titles. */
     val textScale: Float = 1f, val lines: Int = 1,
 ) {
@@ -119,6 +127,12 @@ fun GridStyle.forGuide(multiLine: Boolean, epgScale: Float = 1f): GridStyle {
     return copy(textScale = if (two) minOf(shrink, fit) else shrink, lines = if (two) 2 else 1)
 }
 
+/** The teams' size under a sports title, against the title's. */
+internal const val MATCHUP_SCALE = .85f
+
+/** The title's sp with the teams on a second line in a row of [rowDp], at most its usual [sp]; null = too small to read, so one line. */
+internal fun matchupTitleSp(rowDp: Float, sp: Float): Float? = minOf(sp, (rowDp - 2) / (1.26f * (1 + MATCHUP_SCALE))).takeIf { it >= 8.5f }
+
 /**
  * Guide text takes the font's own line height. The TV theme's 24sp body line height made 2 lines of 14sp text need
  * about 41dp, so multi-line names fell back to 1 line in rows [forGuide] had sized for two (#130). One line looks the same.
@@ -138,6 +152,9 @@ val GLASS_GRID = GridStyle(32.dp, 195.dp, 5.9.dp, 150, 4.dp, FontWeight.Medium, 
 // Like Glass, the panel runs off the right edge.
 val LIQUID_GRID = GLASS_GRID.copy(focusedProgramme = Color(0x59FFFFFF), dpPerMin = 5.75.dp)
 
+/** Cobalt Glass: the Glass grid in its own tiles; the highlight comes from the theme's colours. */
+val COBALT_GRID = GLASS_GRID.copy(cobalt = true)
+
 /** Xcube 180 (spec §6A.7): flat rows with thin light dividers, pale-green focus, ~6 rows × 1½ hours. */
 val XCUBE_GRID = GridStyle(30.dp, 200.dp, 6.dp, 90, 0.dp, FontWeight.Medium, focusedProgramme = Color(0xFFE8F5D8),
     focusedProgrammeText = Color(0xFF1A3A0E), rowDividers = true)
@@ -156,6 +173,7 @@ private val PILL = RoundedCornerShape(5.dp)
 internal const val MARQUEE_TIMES = 3
 private val BOX = RoundedCornerShape(2.dp)
 private val CELL = RoundedCornerShape(4.dp)
+private val COBALT_TILE = RoundedCornerShape(8.dp)
 private val SEPARATOR = Color(0x40FFFFFF)
 private val FOCUS_BORDER = Color(0xCCFFFFFF)
 
@@ -234,16 +252,23 @@ fun GuideGrid(
     val marks by vm.marks.collectAsState()
     val recordingOnChannel by vm.liveRecordingChannels.collectAsState()
     GuideLines { Column(modifier) {
-        Row(Modifier.height(25.dp).drawBehind { drawRect(Color(0x33FFFFFF), Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) },
+        val nowMin = (now - windowStart) / 60_000
+        val marker = style.cobalt && nowMin in 0..style.windowMin
+        Box { Row(Modifier.height(25.dp).drawBehind { drawRect(Color(0x33FFFFFF), Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) },
             verticalAlignment = Alignment.Bottom) {
             Text(if (windowStart - now > 12 * 3600_000) stringResource(R.string.live_later) else if (past && org.imdtv.iptvtv.ui.dayDate(windowStart) != org.imdtv.iptvtv.ui.dayDate(now)) org.imdtv.iptvtv.ui.dayDate(windowStart) else stringResource(R.string.live_today), fontSize = 13.sp * epg, fontWeight = FontWeight.SemiBold,
                 color = style.headerColor ?: Color.White, modifier = Modifier.width(style.channelCol).padding(bottom = 5.dp))
             for (i in 0 until style.windowMin / 30) {
-                Text(clockTime(windowStart + i * LiveViewModel.HALF_HOUR), fontSize = 11.sp * epg, color = style.headerColor ?: LocalTheme.current.colors.muted,
+                val under = marker && nowMin - i * 30 in -5..11 // the marker would cover it
+                Text(if (under) "" else clockTime(windowStart + i * LiveViewModel.HALF_HOUR), fontSize = 11.sp * epg, color = style.headerColor ?: LocalTheme.current.colors.muted,
                     fontWeight = if (style.headerColor != null) FontWeight.Bold else null, softWrap = false, // the last label runs off the screen
                     modifier = Modifier.width(style.dpPerMin * 30).padding(bottom = 5.dp))
             }
         }
+        if (marker) Box(Modifier.align(Alignment.BottomStart).padding(bottom = 3.dp).offset(x = style.channelCol + style.dpPerMin * nowMin.toInt() - 28.dp).width(56.dp)
+            .background(LocalTheme.current.colors.cobaltHighlight(), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+            Text(clockTime(now), fontSize = 11.sp * epg, fontWeight = FontWeight.SemiBold, color = LocalTheme.current.colors.onFocus, maxLines = 1, softWrap = false, modifier = Modifier.padding(vertical = 1.dp))
+        } }
         BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
             // rows > 0: [rows] whole-pixel rows fill the measured height (5–9 in Glass and Liquid); else the style's row height.
             val density = LocalDensity.current
@@ -361,9 +386,8 @@ fun GuideGrid(
                 }
             }
             }
-            val nowMin = (now - windowStart) / 60_000
             if (nowMin in 0..style.windowMin && !style.sky) { // Sky Q draws no now line
-                Box(Modifier.offset(x = style.channelCol + style.dpPerMin * nowMin.toInt()).width(1.dp).fillMaxHeight().background(Color(0xB3FFFFFF)))
+                Box(Modifier.offset(x = style.channelCol + style.dpPerMin * nowMin.toInt()).width(if (style.cobalt) 2.dp else 1.dp).fillMaxHeight().background(if (style.cobalt) LocalTheme.current.colors.focus else Color(0xB3FFFFFF)))
             }
         }
     } }
@@ -465,14 +489,15 @@ private fun GuideRow(
             // No logo for this channel: the name, as with the setting off.
             val logo = logos?.takeIf { org.imdtv.iptvtv.data.logos.shownLogos(ch, it).isNotEmpty() }
             // A logo keeps the dark cell and gets a focus-coloured border: white logos vanished on the light fill (#23).
-            val fill = f && logo == null && !style.sky
+            val fill = f && logo == null && !style.sky && !style.cobalt
             Row(
                 Modifier.fillMaxSize()
                     // A bordered logo row stays its size: grown, its border's left edge was clipped by the column.
                     .graphicsLayer { val s = if (fill && !style.boxed) 1.03f else 1f; scaleX = s; scaleY = s }
                     .then(if (fill && !style.boxed) Modifier.shadow(14.dp, RoundedCornerShape(5.dp), ambientColor = Color(0xFFA0BEFF), spotColor = Color(0xFFA0BEFF)) else Modifier)
-                    .background(if (moving) Color(0xFFE5A00D) else if (fill) colors.focus else colors.cell, if (style.boxed) BOX else PILL)
-                    .then(if (f && style.sky) Modifier.background(Color(0x40FFFFFF)) else if (f && !fill) Modifier.border(1.5.dp, colors.focus, if (style.boxed) BOX else PILL) else Modifier)
+                    .then(if (style.cobalt && !moving) Modifier.cobaltGlass(colors, COBALT_TILE, strength = if (f) COBALT_CHANNEL_ON_ROW else COBALT_CHANNEL)
+                        else Modifier.background(if (moving) Color(0xFFE5A00D) else if (fill) colors.focus else colors.cell, if (style.boxed) BOX else PILL))
+                    .then(if (style.cobalt) Modifier else if (f && style.sky) Modifier.background(Color(0x40FFFFFF)) else if (f && !fill) Modifier.border(1.5.dp, colors.focus, if (style.boxed) BOX else PILL) else Modifier)
                     .padding(horizontal = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -525,7 +550,8 @@ private fun GuideRow(
             if (progs.none { it.stop > windowStart && it.start < end }) {
                 // Shaped and spaced like a programme cell of this style.
                 Box(Modifier.width(style.dpPerMin * style.windowMin - when { style.boxed -> 3.dp; style.roundedCells -> 2.dp; else -> 0.dp })
-                    .fillMaxHeight().background(colors.cellDim, when { style.boxed -> BOX; style.roundedCells -> CELL; else -> RectangleShape }),
+                    .fillMaxHeight().then(if (style.cobalt) Modifier.cobaltGlass(colors, COBALT_TILE, selected = isFocused, strength = COBALT_EMPTY)
+                        else Modifier.background(colors.cellDim, when { style.boxed -> BOX; style.roundedCells -> CELL; else -> RectangleShape })),
                     contentAlignment = Alignment.CenterStart) {
                     Text(if (progs.isEmpty()) stringResource(R.string.live_no_guide_info) else "", fontSize = style.sp(12f), color = colors.muted, modifier = Modifier.padding(horizontal = 10.dp))
                 }
@@ -541,6 +567,7 @@ private fun GuideRow(
                 val past = p.stop <= now
                 val focusedNow = isFocused && p.start <= at && at < p.stop // the highlighted programme (now, or Right's pick)
                 val cell = when {
+                    style.cobalt -> Modifier.width(style.dpPerMin * span.lengthMin - 2.dp).cobaltGlass(colors, COBALT_TILE, focusedNow, if (past) COBALT_PAST else 1f)
                     // Boxed: separate opaque boxes with a small gap (spec §6A.4).
                     style.boxed -> Modifier.width(style.dpPerMin * span.lengthMin - 3.dp)
                         .background(if (focusedNow) style.focusedProgramme else colors.cell, BOX)
@@ -573,8 +600,17 @@ private fun GuideRow(
                         },
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Text(p.title, fontSize = style.sp(12.5f) * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = if (focusedNow) FontWeight.SemiBold else FontWeight.Normal,
-                        color = (if (focusedNow) style.focusedProgrammeText else Color.White).copy(alpha = if (past && !focusedNow) .55f else 1f), maxLines = style.lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 10.dp))
+                    val size = style.sp(12.5f) * org.imdtv.iptvtv.ui.LocalTitleScale.current
+                    val weight = if (focusedNow) FontWeight.SemiBold else FontWeight.Normal
+                    val color = (if (focusedNow) { if (style.cobalt) colors.onFocus else style.focusedProgrammeText } else Color.White).copy(alpha = if (past && !focusedNow) .55f else 1f)
+                    // Sport: who plays under the title, or after it where the row has no room for two lines.
+                    val teams = p.matchup?.takeIf { org.imdtv.iptvtv.ui.LocalSportsMatchups.current }
+                    val two = if (teams == null) null else matchupTitleSp(style.rowHeight.value, size.value)
+                    if (teams != null && two != null) androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 10.dp)) {
+                        Text(p.title, fontSize = two.sp, fontWeight = weight, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(teams, fontSize = (two * MATCHUP_SCALE).sp, fontWeight = weight, color = color.copy(alpha = color.alpha * .8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    } else Text(if (teams == null) p.title else "${p.title} · $teams", fontSize = size, fontWeight = weight,
+                        color = color, maxLines = style.lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 10.dp))
                 }
             }
         }

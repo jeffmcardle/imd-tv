@@ -65,10 +65,21 @@ interface RecordingDao {
     @Query("SELECT * FROM recording WHERE status IN (:s) AND serverId IS NULL") suspend fun withStatus(vararg s: RecStatus): List<RecordingEntity>
     @Query("SELECT * FROM recording WHERE providerId = :providerId AND serverId IS NOT NULL") suspend fun serverRows(providerId: Long): List<RecordingEntity>
     @Query("DELETE FROM recording WHERE serverId IS NOT NULL AND providerId NOT IN (SELECT id FROM provider)") suspend fun dropOrphanServerRows()
+    /** Every playlist's mirror of one server recording. */
+    @Query("DELETE FROM recording WHERE serverId IS NOT NULL AND location = :location") suspend fun deleteServerCopies(location: String)
     @Query("SELECT * FROM recording WHERE channelId = :channelId AND status IN (:statuses) ORDER BY scheduledStart")
     suspend fun onChannel(channelId: Long, statuses: List<RecStatus>): List<RecordingEntity>
     @Query("UPDATE recording SET positionMs = :ms WHERE id = :id") suspend fun setPosition(id: Long, ms: Long)
     @Query("UPDATE recording SET bytes = :bytes WHERE id = :id") suspend fun setBytes(id: Long, bytes: Long)
+}
+
+/**
+ * [rows] with each server recording once: every playlist of a server mirrors them all. The Dispatcharr playlist in use ([active])
+ * shows its own mirrors; with another type in use (null), one of each. The box's own recordings all stay.
+ */
+fun shownOnce(rows: List<RecordingEntity>, active: Long?): List<RecordingEntity> {
+    val seen = HashSet<String>()
+    return rows.filter { it.serverId == null || if (active != null) it.providerId == active else it.location == null || seen.add(it.location) }
 }
 
 /** Saved from catch-up (#103): the programme had ended when the saving started. */

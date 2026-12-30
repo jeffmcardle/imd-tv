@@ -186,6 +186,11 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun savePlaylistOrder(ids: List<Long>) = update { it.copy(playlistOrder = ids.joinToString(",")) }
     fun setEnabled(id: Long, on: Boolean) { viewModelScope.launch { c.db.providerDao().setEnabled(id, on) } }
 
+    /** Channel profiles on [p]'s Dispatcharr server that aren't set up here; null = they can't be read. */
+    suspend fun newProfiles(p: ProviderEntity): List<String>? = try {
+        org.imdtv.iptvtv.data.source.newProfiles(org.imdtv.iptvtv.data.source.DispatcharrApi(p.url, p.password.orEmpty(), c.iptvHttp, c.json).profiles(), c.db.providerDao().all(), p.url)
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("SettingsViewModel", "Channel profiles not read: $e"); null }
+
     fun updatePlaylist(id: Long) {
         if (!updating.add(id)) { again += id; return } // runs once more when this one ends, not two full syncs at once
         fun show(text: String) { playlistUpdate.value = playlistUpdate.value + (id to text) }

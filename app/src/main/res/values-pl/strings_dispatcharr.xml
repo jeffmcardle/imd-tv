@@ -12,4 +12,19 @@
     <string name="dis_failed_server">Nieudane na serwerze</string>
     <string name="dis_save_anyway">Zapisz mimo to</string>
     <string name="dis_api_key">Klucz API (opcjonalnie)</string>
+    <string name="dis_whos_watching">Kto ogląda?</string>
+    <string name="dis_profile">Profil kanałów</string>
+    <string name="dis_profile_all">Wszystkie kanały</string>
+    <string name="dis_profile_type">Wpisz nazwę…</string>
+    <string name="dis_profile_hint">Jak w Dispatcharr. Puste: wszystkie kanały</string>
+    <string name="dis_no_profile">Serwer Dispatcharr nie ma profilu kanałów „%1$s”</string>
+    <string name="dis_people_title">Kto korzysta z tego telewizora?</string>
+    <string name="dis_people_expl">Zaznacz profile kanałów Dispatcharr do skonfigurowania. Każdy ma własne kanały i przewodnik. Bez zaznaczenia: jedna playlista ze wszystkimi kanałami.</string>
+    <string name="dis_people_more">Zaznacz profile kanałów do dodania.</string>
+    <string name="dis_people_ready">Skonfigurowano: %1$s. Aby przełączyć, przytrzymaj OK na kanale w przewodniku i wybierz „Kto ogląda?”.</string>
+    <string name="dis_people_failed">Nie udało się wczytać: %1$s</string>
+    <string name="dis_profiles_unread">Nie udało się odczytać profili kanałów. Wpisz nazwę lub zapisz ponownie, aby użyć wszystkich kanałów.</string>
+    <string name="dis_profiles">Profile kanałów</string>
+    <string name="dis_profiles_expl">Dodaj kanały innych osób z tego serwera Dispatcharr</string>
+    <string name="dis_profiles_none">Wszystkie profile kanałów z serwera są skonfigurowane</string>
 </resources>

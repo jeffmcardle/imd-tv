@@ -79,6 +79,7 @@ fun AboutRows(first: Modifier) {
 /** Version: OK opens the update prompt when there is one, else checks GitHub now. */
 @Composable
 private fun VersionRow(first: Modifier) {
+    if (!BuildConfig.UPDATER) { SettingRow(stringResource(R.string.set_b_version), "", BuildConfig.VERSION_NAME, first) {}; return }
     val updater = (LocalContext.current.applicationContext as IptvApp).container.updater
     val update by updater.available.collectAsState()
     var checking by remember { mutableStateOf(false) }

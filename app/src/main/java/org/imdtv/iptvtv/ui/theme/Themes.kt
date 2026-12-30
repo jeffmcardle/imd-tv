@@ -37,6 +37,12 @@ fun colorsOf(id: ThemeId, colour: ThemeColour = ThemeColour.DEFAULT, dark: Boole
             base.copy(bg = listOf(d, m, l), cell = lerp(l, Color.White, .08f).copy(alpha = .55f), cellDim = l.copy(alpha = .35f),
                 panel = lerp(d, Color.Black, .25f).copy(alpha = .94f), onFocus = d, vodBg = lerp(d, Color.Black, .1f), vodCard = lerp(d, m, .35f))
         }
+        // Its near-black page and blue tiles stay for the default colour; a chosen one tints both, and the highlight.
+        ThemeId.COBALT_GLASS -> {
+            val (d, m, l) = colour.glass.map { Color(it) }
+            val t = if (colour == ThemeColour.DEFAULT) base else cobalt(base, listOf(lerp(d, Color.Black, .65f), lerp(d, Color.Black, .4f), lerp(d, Color.Black, .1f)), lerp(l, Color.White, .4f)).copy(focus = lerp(m, l, .3f), accent = lerp(l, Color.White, .4f))
+            if (dark) t.copy(bg = t.bg.map { lerp(it, Color.Black, DARK_PULL) }, vodBg = lerp(t.vodBg, Color.Black, DARK_PULL_DEEPEST), panel = lerp(t.panel, Color.Black, DARK_PULL_DEEPEST)) else t
+        }
         ThemeId.LIQUID_GLASS -> {
             val bg = colour.liquid.map { themeStop(it, dark) }
             // Dark: the Movies hero fades into vodBg, so the light theme's indigo would show as a bright band; use the
@@ -72,12 +78,14 @@ private fun withCustom(id: ThemeId, base: ThemeColors, c: CustomColours, dark: B
                 t.copy(bg = listOf(d, b, l), cell = lerp(l, Color.White, .08f).copy(alpha = .55f), cellDim = l.copy(alpha = .35f),
                     panel = lerp(d, Color.Black, .25f).copy(alpha = .94f), vodBg = lerp(d, Color.Black, .1f), vodCard = lerp(d, b, .35f))
             }
+            ThemeId.COBALT_GLASS -> cobalt(t, listOf(lerp(b, Color.Black, .75f), lerp(b, Color.Black, .6f), lerp(b, Color.Black, .4f)), lerp(b, Color.White, .5f))
             ThemeId.LIQUID_GLASS -> t.copy(bg = listOf(b, lerp(b, Color.Black, .45f)), vodBg = lerp(b, Color.Black, .55f))
             ThemeId.TV_FRIEND -> friend(t, lerp(b, Color.Black, .55f), b, lerp(b, Color.White, .15f))
             else -> { val d = lerp(b, Color.Black, .45f); t.copy(bg = listOf(d, b), panel = d.copy(alpha = .94f), vodBg = d) }
         }
     }
     c.accent?.let { t = t.copy(focus = Color(it), accent = Color(it)) }
+    if (id == ThemeId.COBALT_GLASS && t.focus.luminance() > .4f) t = t.copy(onFocus = Color.Black) // its own text is white, for the cobalt
     c.accentText?.let { t = t.copy(onFocus = Color(it)) }
     c.text?.let { t = t.copy(text = Color(it), muted = Color(it).copy(alpha = .62f)) }
     return t
@@ -95,6 +103,10 @@ private fun friend(t: ThemeColors, d: Color, m: Color, l: Color): ThemeColors {
         onFocus = d, vodBg = page, vodCard = cell)
 }
 
+/** Cobalt Glass: [bg]'s page with see-through tiles of [tint]; cell is the channels' strength, cellDim the programmes'. */
+private fun cobalt(t: ThemeColors, bg: List<Color>, tint: Color) = t.copy(bg = bg, panel = lerp(bg[1], Color.Black, .25f).copy(alpha = .94f),
+    cell = tint.copy(alpha = .24f), cellDim = tint.copy(alpha = .15f), vodBg = bg[0], vodCard = lerp(bg[2], tint, .12f))
+
 private fun baseColors(id: ThemeId): ThemeColors = when (id) {
     // Spec §6A.3: the old blue ~10% darker.
     ThemeId.CELESTIAL_GLASS, ThemeId.CELESTIAL_STREAM -> ThemeColors(
@@ -103,6 +115,12 @@ private fun baseColors(id: ThemeId): ThemeColors = when (id) {
         focus = Color(0xFFEEF3FF), onFocus = Color(0xFF0A1753), accent = Color(0xFFE5A00D),
         text = Color.White, muted = Color(0x9EFFFFFF), vodBg = Color(0xFF0A1440), vodCard = Color(0xFF16245E),
     )
+    // This fork's own (from Nuvio+IPTV's guide): pale blue see-through tiles on near-black, a cobalt highlight with white text.
+    ThemeId.COBALT_GLASS -> cobalt(ThemeColors(
+        bg = emptyList(), panel = Color.Unspecified, cell = Color.Unspecified, cellDim = Color.Unspecified,
+        focus = Color(0xFF0047AB), onFocus = Color.White, accent = Color(0xFF5286E0),
+        text = Color.White, muted = Color(0xFFC0CADC), vodBg = Color.Unspecified, vodCard = Color.Unspecified,
+    ), listOf(Color(0xFF060A14), Color(0xFF0A1428), Color(0xFF0F2040)), Color(0xFF8AB0F0))
     // Spec §6A.4: light top band, dark grid panel (also the selected tab), yellow focus.
     ThemeId.CELESTIAL_PLUS -> ThemeColors(
         bg = listOf(Color(0xFF2C64D8), Color(0xFF3F7BEA)),
@@ -169,7 +187,7 @@ val LocalTheme = staticCompositionLocalOf { themeOf(ThemeId.CELESTIAL_GLASS) }
 
 /** Celestial Glass, Liquid Glass and TV Friend use Inter (the website's font), Teletext the Bedstead teletext font; the others keep the TV's default font. */
 fun themeFont(id: ThemeId, chosen: String = ""): androidx.compose.ui.text.font.FontFamily? = if (chosen == "DOSIS" && id != ThemeId.TELETEXT) Dosis else when (id) {
-    ThemeId.CELESTIAL_GLASS, ThemeId.CELESTIAL_STREAM, ThemeId.LIQUID_GLASS, ThemeId.TV_FRIEND, ThemeId.CELESTIAL_Q -> Inter
+    ThemeId.CELESTIAL_GLASS, ThemeId.CELESTIAL_STREAM, ThemeId.COBALT_GLASS, ThemeId.LIQUID_GLASS, ThemeId.TV_FRIEND, ThemeId.CELESTIAL_Q -> Inter
     ThemeId.TELETEXT -> Bedstead
     else -> null
 }
