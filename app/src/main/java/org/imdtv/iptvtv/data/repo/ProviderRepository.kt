@@ -27,6 +27,7 @@ import org.imdtv.iptvtv.data.db.EpgSourceEntity
 import org.imdtv.iptvtv.data.db.NameRuleEntity
 import org.imdtv.iptvtv.data.db.NameRuleType
 import org.imdtv.iptvtv.data.db.ProviderEntity
+import org.imdtv.iptvtv.data.db.ProviderType
 import org.imdtv.iptvtv.data.epg.BuiltinRule
 import org.imdtv.iptvtv.data.source.PlaylistSource
 import kotlin.time.Duration
@@ -102,6 +103,17 @@ class ProviderRepository(
         prefs.edit { it[activeKey] = id }
     }
 
+    /** The playlist in use when it's a Dispatcharr one, else null. */
+    val activeDispatcharrId: Flow<Long?> = activeProviderId.map { id -> id?.takeIf { db.providerDao().get(it)?.type == ProviderType.DISPATCHARR } }
+
+    /** "Who's watching?": Dispatcharr playlist [id] in use and the other Dispatcharr ones switched off ("Use this playlist"); other types stay as they are. */
+    suspend fun watchAs(id: Long) {
+        db.withTransaction {
+            db.providerDao().all().filter { it.type == ProviderType.DISPATCHARR && it.enabled != (it.id == id) }.forEach { db.providerDao().setEnabled(it.id, it.id == id) }
+        }
+        setActive(id)
+    }
+
     /**
      * Deletes the provider and the rows that have no FK to it (programmes, favourites, progress);
      * the cascade takes the rest. If it was active, the first remaining provider becomes active.
@@ -133,6 +145,8 @@ class ProviderRepository(
         }
         // One that is switched on, a playlist before a media server (as switching the one in use off does).
         val next = db.providerDao().all().let { all -> (all.filter { it.enabled }.minByOrNull { it.type.mediaServer } ?: all.firstOrNull())?.id }
+        // Who's watching? leaves the others switched off, and one switched off is never updated.
+        if (next != null && prefs.data.first()[activeKey] == id) db.providerDao().setEnabled(next, true)
         prefs.edit { if (it[activeKey] == id) { if (next != null) it[activeKey] = next else it.remove(activeKey) } }
     }
 
@@ -145,7 +159,10 @@ class ProviderRepository(
         db.providerDao().update(p)
         if (p.epgOverrideUrls.isNotEmpty()) return@withTransaction
         val moved = sourceFor(old).epgUrls().zip(sourceFor(p).epgUrls()).toMap()
-        db.epgDao().sources(p.id).forEach { s -> moved[s.url]?.takeIf { it != s.url }?.let { db.epgDao().setUrl(s.id, it) } }
+        db.epgDao().sources(p.id).forEach { s -> moved[s.url]?.takeIf { it != s.url }?.let {
+            db.epgDao().setUrl(s.id, it)
+            if (old.channelProfile != p.channelProfile) db.epgDao().clearLastFetched(s.id) // another profile's guide: what's here is no use
+        } }
     }
 
     /**

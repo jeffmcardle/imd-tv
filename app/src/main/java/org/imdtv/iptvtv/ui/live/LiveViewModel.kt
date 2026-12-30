@@ -146,6 +146,26 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { c.providerRepository.setActive(providerId) }
     }
 
+    /** The Dispatcharr playlists (id, name): one per person, for Who's watching?. */
+    val people: StateFlow<List<Pair<Long, String>>> = c.db.providerDao().observeAll()
+        .map { l -> l.filter { it.type == org.imdtv.iptvtv.data.db.ProviderType.DISPATCHARR }.map { it.id to it.name } }
+        .distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Who's watching?: Dispatcharr playlist [id] in use, the other Dispatcharr ones out of the category lists. */
+    fun watchAs(id: Long) {
+        val switched = id != playlistId.value // the same one again: its rail doesn't change, so nothing would open an entry
+        if (switched) { resetForPlaylistSwitch(); activeCollapsed.value = false }
+        viewModelScope.launch {
+            c.providerRepository.watchAs(id)
+            // Switched off it wasn't kept up to date: its channels and guide if they're due, and the server's recordings.
+            if (switched) c.background.launch {
+                runCatching { c.providerRepository.syncIfStale(id) }.onFailure { android.util.Log.w("LiveViewModel", "Update after switching failed: $it") }
+                org.imdtv.iptvtv.work.EpgRefreshWorker.runOverdue(getApplication())
+                runCatching { c.db.providerDao().get(id)?.let { c.recordings.server?.sync(it) } }.onFailure { android.util.Log.w("LiveViewModel", "Recordings after switching failed: $it") }
+            }
+        }
+    }
+
     /** The selected entry's channels tagged with its key, so the guide can tell a stale list from the new one. */
     // Keyed on the provider too: "fav" is the same key in every playlist.
     private val hideHeaders = c.settings.settings.map { it.hideHeaderChannels }.distinctUntilChanged()

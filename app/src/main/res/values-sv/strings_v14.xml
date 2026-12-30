@@ -66,6 +66,8 @@
     <string name="home_uhd_none">Ingen UHD-kanal visar detta just nu</string>
     <string name="set_a_theme_celestial_stream">Celestial Stream</string>
     <string name="pl_theme_desc_celestial_stream">Celestial Glass med programmets bild överst och kanalen som spelas i ett litet fönster nere till höger.</string>
+    <string name="set_a_theme_cobalt_glass">Cobalt Glass</string>
+    <string name="pl_theme_desc_cobalt_glass">Blå glasrutor på mörk bakgrund, med koboltblå markering och tidslinje.</string>
     <string name="live_return_key_back">Tillbaka</string>
     <string name="live_return_press">Tryck på %1$s för att återgå till helskärm</string>
     <string name="live_return_hold">Håll in %1$s för att återgå till helskärm</string>
@@ -153,4 +155,6 @@
     <string name="vod_job_director">Regi</string>
     <string name="vod_job_producer">Produktion</string>
     <string name="vod_job_executive_producer">Exekutiv produktion</string>
+    <string name="set_a_matchups">Sport: visa matchen</string>
+    <string name="set_a_matchups_expl">Lägger till vilka som spelar i guidens sportprogram, t.ex. Bengals at Steelers under NFL Football, när guidens data anger det. Från nästa uppdatering av guiden</string>
 </resources>

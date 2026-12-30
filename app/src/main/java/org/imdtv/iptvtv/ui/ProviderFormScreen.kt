@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import kotlinx.coroutines.launch
 import org.imdtv.iptvtv.data.model.Kind
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -84,6 +85,7 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
     var model by rememberSaveable { mutableStateOf(stalkerEdit?.model.orEmpty()) }
     var epg by rememberSaveable { mutableStateOf("") }
     var agent by rememberSaveable { mutableStateOf(editing?.userAgent.orEmpty()) }
+    var profile by rememberSaveable { mutableStateOf(editing?.channelProfile.orEmpty()) }
 
     var name by rememberSaveable { mutableStateOf(editing?.name.orEmpty()) }
     /** Adding: the kinds not to load (as [ProviderEntity.contentOff]); later they're switches on the playlist's page. */
@@ -111,6 +113,7 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
             f("surl", stringResource(R.string.set_b_portal_url), url.takeIf { type == st }.orEmpty(), false, st),
             f("durl", stringResource(R.string.set_b_server_url), url.takeIf { type == d }.orEmpty(), false, d),
             f("dkey", stringResource(R.string.dis_api_key), "", true, d),
+            f("dprofile", stringResource(R.string.dis_profile), profile, false, d),
             f("user", stringResource(R.string.set_b_username), user.takeIf { type == x }.orEmpty(), false, x),
             f("pass", stringResource(R.string.set_b_password), "", true, x),
             f("mac", stringResource(R.string.set_b_mac_form), "", true, st),
@@ -133,7 +136,7 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
                 when (type) {
                     ProviderType.XTREAM -> { url = get("xurl"); user = get("user"); pass = secret("pass", pass) }
                     ProviderType.M3U -> { url = secret("murl", url); epg = get("epg") }
-                    ProviderType.DISPATCHARR -> { url = get("durl"); pass = secret("dkey", pass) }
+                    ProviderType.DISPATCHARR -> { url = get("durl"); pass = secret("dkey", pass); profile = get("dprofile") }
                     ProviderType.PLEX, ProviderType.JELLYFIN, ProviderType.STREMIO, ProviderType.EMBY, ProviderType.SMB -> Unit // added under Media servers, never by this form
                     ProviderType.STALKER -> { url = get("surl"); user = secret("mac", user); pass = secret("serial", pass)
                         deviceId = secret("deviceId", deviceId); deviceId2 = secret("deviceId2", deviceId2); model = get("model") }
@@ -143,7 +146,7 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
             }, mod)
     }
     val scroll = rememberScrollState()
-    val flow = state.busy || state.countries != null || state.popular != null || state.result != null
+    val flow = state.busy || state.people != null || state.countries != null || state.popular != null || state.result != null
     // Every page but Welcome, which has its own; not over a form scrolled under it.
     if (flow || when (page) { SetupPage.WELCOME -> false; SetupPage.FORM -> scroll.value == 0; else -> true }) SetupLogo()
     when {
@@ -152,6 +155,7 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
             LoadingScreen(state, onLeave = vm::leaveImport)
             return
         }
+        state.people != null -> { toSave = true; PeopleScreen(state, vm::choosePeople, vm::leavePeople); return }
         state.countries != null -> { CountriesScreen(state, vm::chooseCountries); return }
         // First run, before favourites (or the summary when there are none): pick a theme.
         firstRun && state.job == FormJob.ADD && !themeDone && (state.popular != null || state.result != null) -> {
@@ -209,6 +213,8 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
                 } else if (type == ProviderType.DISPATCHARR) {
                     FormField(stringResource(R.string.dis_api_key), pass, KeyboardType.Password, secret = true) { pass = it }
                     Text(stringResource(R.string.dis_key_hint), color = LocalTheme.current.colors.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 170.dp))
+                    // Added with a key, the profiles are listed after Save.
+                    if (editing != null || pass.isBlank() || profile.isNotEmpty() || state.profilesUnread) ProfileRow(profile, { vm.channelProfiles(url, pass) }) { profile = it }
                 } else if (editing == null) {
                     FormField(stringResource(R.string.set_b_epg_urls), epg, KeyboardType.Uri) { epg = it }
                 }
@@ -220,14 +226,14 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
                 if (editing == null) ContentRow(contentOff, save) { contentOff = it }
                 FormButton(stringResource(R.string.set_b_save), Modifier.fillMaxWidth().focusRequester(save)) {
                     val secret = if (type == ProviderType.STALKER) org.imdtv.iptvtv.data.source.StalkerLogin(user, pass, deviceId, deviceId2, model).packed().orEmpty() else pass
-                    vm.save(type, url, user, secret, epg, agent, editing, name, contentOff)
+                    vm.save(type, url, user, secret, epg, agent, editing, name, contentOff, channelProfile = profile, askPeople = !state.profilesUnread)
                 }
                 // Below Save, not above it: a line above pushed Save off the bottom of the Stalker form.
                 state.error?.let {
                     Text(it, color = Color(0xFFFF8A80), fontSize = 13.sp, maxLines = 5)
                     // Saved without the new key: the playlist works, its recordings stay on this box.
                     if (state.keyAnyway) FormButton(stringResource(R.string.dis_save_anyway), Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                        vm.save(type, url, user, editing?.password.orEmpty(), epg, agent, editing, name, contentOff, keyChecked = true)
+                        vm.save(type, url, user, editing?.password.orEmpty(), epg, agent, editing, name, contentOff, keyChecked = true, channelProfile = profile)
                     }
                     FormButton(stringResource(R.string.set_b_send_logs), Modifier.fillMaxWidth().padding(top = 4.dp)) { sendLogs = true }
                 }
@@ -236,6 +242,29 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                 phoneForm(Modifier.fillMaxWidth())
             }
+        }
+    }
+}
+
+/** Dispatcharr's channel profile: OK lists the server's ([names]), or asks for the name when they can't be read. */
+@Composable
+private fun ProfileRow(profile: String, names: suspend () -> List<String>?, onChange: (String) -> Unit) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var asking by remember { mutableStateOf(false) }
+    var listed by remember { mutableStateOf<List<String>?>(null) }
+    var typing by remember { mutableStateOf(false) }
+    val title = stringResource(R.string.dis_profile)
+    val all = stringResource(R.string.dis_profile_all)
+    listed?.let { l ->
+        ContextMenu(title, (listOf("") + l).map { n -> (if (n == profile) "✓  " else "") + n.ifEmpty { all } to { onChange(n); listed = null } } +
+            (stringResource(R.string.dis_profile_type) to { listed = null; typing = true })) { listed = null }
+    }
+    if (typing) TextPrompt(title, profile, stringResource(R.string.dis_profile_hint), onSave = { onChange(it); typing = false }) { typing = false }
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(title, color = LocalTheme.current.colors.muted, fontSize = 14.sp, modifier = Modifier.width(170.dp))
+        org.imdtv.iptvtv.ui.FocusBox({ if (!asking) scope.launch { asking = true; listed = names(); asking = false; typing = listed == null } }, Modifier.weight(1f)) { f ->
+            Text(if (asking) stringResource(R.string.live_looking) else profile.ifEmpty { all }, fontSize = 16.sp, color = if (f) Color.Black else Color.White, maxLines = 1,
+                modifier = Modifier.fillMaxWidth().background(if (f) Color.White else Color(0x14FFFFFF), RoundedCornerShape(12.dp)).padding(12.dp))
         }
     }
 }

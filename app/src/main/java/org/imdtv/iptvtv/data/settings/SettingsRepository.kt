@@ -145,6 +145,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val continueFirst = booleanPreferencesKey("continue_first")
     private val continueWide = booleanPreferencesKey("continue_wide")
     private val allChannels = booleanPreferencesKey("all_channels")
+    private val sportsMatchups = booleanPreferencesKey("sports_matchups")
     private val sportsFollowedOnly = booleanPreferencesKey("sports_followed_only")
     private val startOnFavourite = booleanPreferencesKey("start_on_favourite")
     private val epgOnPlaylist = booleanPreferencesKey("epg_update_on_playlist_change")
@@ -343,6 +344,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             continueFirst = this[continueFirst] ?: d.continueFirst,
             continueWide = this[continueWide] ?: d.continueWide,
             allChannels = this[allChannels] ?: d.allChannels,
+            sportsMatchups = this[sportsMatchups] ?: d.sportsMatchups,
             sportsFollowedOnly = this[sportsFollowedOnly] ?: d.sportsFollowedOnly,
             startOnFavourite = this[startOnFavourite] ?: d.startOnFavourite,
             epgUpdateOnPlaylistChange = this[epgOnPlaylist] ?: d.epgUpdateOnPlaylistChange,
@@ -519,6 +521,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[continueFirst] = s.continueFirst
         this[continueWide] = s.continueWide
         this[allChannels] = s.allChannels
+        this[sportsMatchups] = s.sportsMatchups
         this[sportsFollowedOnly] = s.sportsFollowedOnly
         this[startOnFavourite] = s.startOnFavourite
         this[epgOnPlaylist] = s.epgUpdateOnPlaylistChange

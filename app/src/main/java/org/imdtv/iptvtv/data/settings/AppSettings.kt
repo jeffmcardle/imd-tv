@@ -7,7 +7,7 @@ import org.imdtv.iptvtv.R
 enum class ThemeId(val label: String, @StringRes val labelRes: Int) {
     // List order (user, 15 Dec): Celestial Q under Celestial Glass, Teletext under TV Friend. Stored by name, so reordering is safe.
     CELESTIAL_GLASS("Celestial Glass", R.string.set_a_theme_celestial_glass),
-    CELESTIAL_STREAM("Celestial Stream", R.string.set_a_theme_celestial_stream), CELESTIAL_Q("Celestial Q", R.string.set_a_theme_celestial_q),
+    CELESTIAL_STREAM("Celestial Stream", R.string.set_a_theme_celestial_stream), COBALT_GLASS("Cobalt Glass", R.string.set_a_theme_cobalt_glass), CELESTIAL_Q("Celestial Q", R.string.set_a_theme_celestial_q),
     CELESTIAL_PLUS("Celestial +", R.string.set_a_theme_celestial_plus),
     CELESTIAL_RETRO("Celestial Retro", R.string.set_a_theme_celestial_retro), TV_FRIEND("TV Friend", R.string.set_a_theme_tv_friend),
     TELETEXT("Teletext", R.string.set_a_theme_teletext),
@@ -16,8 +16,8 @@ enum class ThemeId(val label: String, @StringRes val labelRes: Int) {
     ;
     // shortcut: the 1.2 themes, hard-coded; empty it (or swap in the next release's) when they're no longer new.
     val isNew get() = this == TV_FRIEND || this == TELETEXT || this == CELESTIAL_Q || this == CELESTIAL_STREAM
-    /** Celestial Glass, or Celestial Stream: the same but for the guide's picture and small player. */
-    val isCelestialGlass get() = this == CELESTIAL_GLASS || this == CELESTIAL_STREAM
+    /** Celestial Glass, or its variants: Celestial Stream (the guide's picture and small player), Cobalt Glass (this fork's: its own tiles and highlight). */
+    val isCelestialGlass get() = this == CELESTIAL_GLASS || this == CELESTIAL_STREAM || this == COBALT_GLASS
     /** Has a Home page, and opens on it. */
     val hasHome get() = isCelestialGlass || this == LIQUID_GLASS || this == TV_FRIEND
 }
@@ -539,6 +539,8 @@ data class AppSettings(
     val sportsFollowedOnly: Boolean = false,
     /** #268: Last channel on start opens the first favourite instead. */
     val startOnFavourite: Boolean = false,
+    /** The guide's sports cells show who plays under "NFL Football". */
+    val sportsMatchups: Boolean = false,
 ) {
     /** The theme has a Home page and it's on. */
     val homePage get() = theme.hasHome && homeOn
@@ -571,7 +573,7 @@ data class AppSettings(
     /** Appearance › Reset: every Appearance setting (all themes' looks too) back to its default. */
     fun resetAppearance() = AppSettings().let { d ->
         copy(theme = d.theme, appFont = d.appFont, themeColour = d.themeColour, themeDark = d.themeDark, guideRows = d.guideRows, headerSize = d.headerSize,
-            previewFade = d.previewFade, themeLooks = emptyMap(), multiLineGuide = d.multiLineGuide, channelWidth = d.channelWidth, markPlaying = d.markPlaying, playlistInPlayer = d.playlistInPlayer, playlistInGuide = d.playlistInGuide, railDocked = d.railDocked, autoHideMenu = d.autoHideMenu, showDateTime = d.showDateTime,
+            previewFade = d.previewFade, themeLooks = emptyMap(), multiLineGuide = d.multiLineGuide, sportsMatchups = d.sportsMatchups, channelWidth = d.channelWidth, markPlaying = d.markPlaying, playlistInPlayer = d.playlistInPlayer, playlistInGuide = d.playlistInGuide, railDocked = d.railDocked, autoHideMenu = d.autoHideMenu, showDateTime = d.showDateTime,
             showDate = d.showDate, clock24h = d.clock24h, playerClock = d.playerClock, epgTextSize = d.epgTextSize, logoSize = d.logoSize, customColours = d.customColours, clock12Colon = d.clock12Colon, dateFormat = d.dateFormat,
             topMenuOrder = d.topMenuOrder, topMenuNames = d.topMenuNames, topMenuHidden = d.topMenuHidden, topMenuStyle = d.topMenuStyle, topMenuDim = d.topMenuDim, topMenuOpenOnHighlight = d.topMenuOpenOnHighlight, homeHidden = d.homeHidden, homeOrder = d.homeOrder)
     }

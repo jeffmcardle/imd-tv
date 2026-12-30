@@ -102,4 +102,22 @@ class DispatcharrApiTest {
         assertTrue(logs.isNotEmpty())
         assertFalse(logs.any { "k1" in it.msg })
     }
+
+    /** Who uses this TV?: only what isn't set up from this server yet, every channel ("") last. */
+    @Test fun newProfilesLeavesOutThoseSetUp() {
+        fun p(profile: String, url: String = "http://d", type: org.imdtv.iptvtv.data.db.ProviderType = org.imdtv.iptvtv.data.db.ProviderType.DISPATCHARR) = org.imdtv.iptvtv.data.db.ProviderEntity(name = "p", type = type, url = url,
+            username = null, password = null, userAgent = null, streamFormat = org.imdtv.iptvtv.data.model.StreamFormat.TS, epgOverrideUrls = emptyList(), lastSync = null, channelProfile = profile)
+        val names = listOf("Kids", "Living Room")
+        assertEquals(listOf("Kids", "Living Room", ""), newProfiles(names, emptyList(), "http://d"))
+        assertEquals(listOf("Living Room"), newProfiles(names, listOf(p("Kids"), p("")), "http://d"))
+        assertEquals(listOf("Kids", "Living Room", ""), newProfiles(names, listOf(p("Kids", "http://other"), p("", type = org.imdtv.iptvtv.data.db.ProviderType.M3U)), "http://d"))
+        assertEquals(emptyList<String>(), newProfiles(names, listOf(p("Kids"), p("Living Room"), p("")), "http://d"))
+    }
+
+    @Test fun profilesAreListedByName() = runTest {
+        ok("""[{"id":1,"name":"Kids","channels":[1,2]},{"id":2,"name":"Living Room","channels":[]}]""")
+        assertEquals(listOf("Kids", "Living Room"), api.profiles())
+        val r = server.takeRequest()
+        assertEquals("/api/channels/profiles/", r.path); assertEquals("k1", r.getHeader("X-API-Key"))
+    }
 }

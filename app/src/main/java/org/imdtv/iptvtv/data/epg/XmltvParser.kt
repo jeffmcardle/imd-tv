@@ -18,6 +18,8 @@ data class XProgramme(
     val icon: String?,
     val ageRating: Int? = null,
     val categories: List<String> = emptyList(),
+    /** As the guide gives it, also when it stands in for [desc]. */
+    val subTitle: String? = null,
 )
 
 object XmltvTime {
@@ -130,7 +132,7 @@ class XmltvParser {
         }
         if (start == null || stop == null || channel.isNullOrEmpty()) return null
         // No desc: the sub-title stands in (some guides name a game's teams only there, e.g. "Galatasaray v Aston Villa").
-        return XProgramme(channel, start, stop, title.orEmpty(), desc ?: subTitle, onscreen ?: episode, icon, age, categories)
+        return XProgramme(channel, start, stop, title.orEmpty(), desc ?: subTitle, onscreen ?: episode, icon, age, categories, subTitle)
     }
 
     /** Calls [onChild] for each direct child start tag; [onChild] must consume the child up to its end tag. */

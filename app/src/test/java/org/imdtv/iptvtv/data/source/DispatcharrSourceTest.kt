@@ -39,4 +39,26 @@ class DispatcharrSourceTest {
         val src = DispatcharrSource(server.url("/").toString(), OkHttpClient(), null)
         assertThrows(DispatcharrBlocked::class.java) { kotlinx.coroutines.runBlocking { src.liveChannels() } }
     }
+
+    @Test fun aChannelProfileIsInBothOutputLinks() = runTest {
+        val base = server.url("/").toString().trimEnd('/')
+        server.enqueue(MockResponse().setBody("#EXTM3U\n#EXTINF:-1,News 24\n$base/proxy/ts/stream/abc-uuid\n"))
+        // The typed address is still cut back to the host first.
+        val src = DispatcharrSource("$base/output/m3u?x=1", OkHttpClient(), null, "Living Room/2")
+        assertEquals("News 24", src.liveChannels().single().name)
+        assertEquals("/output/m3u/Living%20Room%2F2", server.takeRequest().path)
+        assertEquals(listOf("$base/output/epg/Living%20Room%2F2"), src.epgUrls())
+        assertEquals("http://h/output/epg/kids", dispatcharrOutput("http://h", "epg", "kids"))
+    }
+
+    @Test fun anUnknownProfileSaysSo() {
+        server.enqueue(MockResponse().setResponseCode(404))
+        val src = DispatcharrSource(server.url("/").toString(), OkHttpClient(), null, "Nobody")
+        val e = assertThrows(DispatcharrNoProfile::class.java) { kotlinx.coroutines.runBlocking { src.liveChannels() } }
+        assertEquals(org.imdtv.iptvtv.R.string.dis_no_profile, e.resId)
+        assertEquals(listOf<Any>("Nobody"), e.args)
+        // Without a profile a 404 is any other failed request.
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertThrows(UiIOException::class.java) { kotlinx.coroutines.runBlocking { DispatcharrSource(server.url("/").toString(), OkHttpClient(), null).liveChannels() } }
+    }
 }

@@ -232,4 +232,46 @@ class ProviderRepositoryTest {
         assertEquals(0, db.programmeDao().window(listOf(ProgrammeEntity.key(first.id, "x")), 0, 2).size)
         assertTrue(db.epgDao().links(a).isEmpty())
     }
+
+    private fun dispatcharr(name: String, profile: String = "") = provider(name, "").copy(type = ProviderType.DISPATCHARR, url = "http://d", epgOverrideUrls = emptyList(), channelProfile = profile)
+
+    @Test fun watchAsSwitchesTheOtherDispatcharrPlaylistsOff() = runTest {
+        val r = repo()
+        val a = r.add(dispatcharr("Ann", "ann")); val b = r.add(dispatcharr("Bob", "bob")); val m = r.add(provider("m3u", "http://m/e.xml"))
+        suspend fun on() = db.providerDao().all().filter { it.enabled }.map { it.id }.toSet()
+
+        r.watchAs(b)
+        assertEquals(b, r.activeProviderId.first()); assertEquals(b, r.activeDispatcharrId.first())
+        assertEquals(setOf(b, m), on())
+        r.watchAs(a) // one that was off comes back on
+        assertEquals(a, r.activeProviderId.first())
+        assertEquals(setOf(a, m), on())
+        r.setActive(m)
+        assertNull(r.activeDispatcharrId.first())
+    }
+
+    @Test fun removingWhoIsWatchingSwitchesTheNextOneOn() = runTest {
+        val r = repo()
+        val a = r.add(dispatcharr("Ann", "ann")); val b = r.add(dispatcharr("Bob", "bob"))
+        r.watchAs(a); r.remove(a)
+        assertEquals(b, r.activeProviderId.first())
+        assertTrue(db.providerDao().get(b)!!.enabled) // else it would never be updated
+    }
+
+    @Test fun anotherChannelProfileMovesTheGuideAndMakesItDue() = runTest {
+        val r = ProviderRepository(db = db, sync = CatalogueSync(db),
+            sourceFor = { p -> org.imdtv.iptvtv.data.source.DispatcharrSource(p.url, okhttp3.OkHttpClient(), null, p.channelProfile) },
+            prefs = PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile("prefs.preferences_pb") })
+        val id = r.add(dispatcharr("Ann"))
+        val s = db.epgDao().sources(id).single()
+        assertEquals("http://d/output/epg", s.url)
+        db.epgDao().updateSource(s.copy(lastFetched = 5, offsetMinutes = 60))
+
+        r.update(db.providerDao().get(id)!!.copy(name = "Anna"))
+        assertEquals(5L, db.epgDao().sources(id).single().lastFetched) // a new name alone changes nothing
+        r.update(db.providerDao().get(id)!!.copy(channelProfile = "ann b"))
+        db.epgDao().sources(id).single().let {
+            assertEquals(s.id, it.id); assertEquals("http://d/output/epg/ann%20b", it.url); assertNull(it.lastFetched); assertEquals(60, it.offsetMinutes)
+        }
+    }
 }

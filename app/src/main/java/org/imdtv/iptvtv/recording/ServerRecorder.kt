@@ -10,6 +10,8 @@ import org.imdtv.iptvtv.data.source.DispatcharrApi
 import org.imdtv.iptvtv.data.source.DispatcharrChannel
 import org.imdtv.iptvtv.data.source.DispatcharrHttp
 import org.imdtv.iptvtv.data.source.UiMessage
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
@@ -105,7 +107,12 @@ class ServerRecorder(private val db: AppDatabase, private val apiFor: (ProviderE
      * [p]'s mirrors made to match its server's recordings, including ones made in Dispatcharr's own page. No key: they go
      * (nothing is deleted on the server). The server out of reach: they stay as they were.
      */
-    suspend fun sync(p: ProviderEntity) {
+    suspend fun sync(p: ProviderEntity) = syncing.withLock { mirror(p) }
+
+    /** One at a time: two at once would both add a recording neither had seen. */
+    private val syncing = Mutex()
+
+    private suspend fun mirror(p: ProviderEntity) {
         val mine = dao.serverRows(p.id)
         val api = p.takeIf { it.type == ProviderType.DISPATCHARR && !it.password.isNullOrBlank() }?.let(apiFor)
         if (api == null) { mine.forEach { dao.delete(it.id) }; return }
@@ -150,6 +157,7 @@ class ServerRecorder(private val db: AppDatabase, private val apiFor: (ProviderE
         if (p != null) try { apiFor(p)?.delete(sid) } catch (e: DispatcharrHttp) {
             if (e.code != 404) throw ServerRecordError(if (e.code == 401) R.string.dis_key_refused else if (e.code == 403) R.string.dis_no_recordings else R.string.dis_unreachable)
         } catch (e: IOException) { throw ServerRecordError(R.string.dis_unreachable) }
+        r.location?.let { dao.deleteServerCopies(it) } // other playlists of this server list it too
         dao.delete(r.id)
     }
 }

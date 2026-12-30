@@ -66,6 +66,8 @@
     <string name="home_uhd_none">Geen UHD-zender zendt dit nu uit</string>
     <string name="set_a_theme_celestial_stream">Celestial Stream</string>
     <string name="pl_theme_desc_celestial_stream">Celestial Glass met de afbeelding van het programma bovenaan en de zender die speelt in een klein venster rechtsonder.</string>
+    <string name="set_a_theme_cobalt_glass">Cobalt Glass</string>
+    <string name="pl_theme_desc_cobalt_glass">Blauwe glazen tegels op een donkere achtergrond, met een kobaltblauwe markering en tijdlijn.</string>
     <string name="live_return_key_back">Terug</string>
     <string name="live_return_press">Druk op %1$s voor volledig scherm</string>
     <string name="live_return_hold">Houd %1$s ingedrukt voor volledig scherm</string>
@@ -153,4 +155,6 @@
     <string name="vod_job_director">Regie</string>
     <string name="vod_job_producer">Productie</string>
     <string name="vod_job_executive_producer">Uitvoerende productie</string>
+    <string name="set_a_matchups">Sport: wedstrijd tonen</string>
+    <string name="set_a_matchups_expl">Toont bij sportprogramma\'s in de gids wie er speelt, bijv. Bengals at Steelers onder NFL Football, als de gidsgegevens dat vermelden. Vanaf de volgende gidsupdate</string>
 </resources>

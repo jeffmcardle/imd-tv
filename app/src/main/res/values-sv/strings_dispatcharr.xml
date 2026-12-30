@@ -12,4 +12,19 @@
     <string name="dis_failed_server">Misslyckades på servern</string>
     <string name="dis_save_anyway">Spara ändå</string>
     <string name="dis_api_key">API-nyckel (valfri)</string>
+    <string name="dis_whos_watching">Vem tittar?</string>
+    <string name="dis_profile">Kanalprofil</string>
+    <string name="dis_profile_all">Alla kanaler</string>
+    <string name="dis_profile_type">Skriv ett namn…</string>
+    <string name="dis_profile_hint">Som i Dispatcharr. Tomt: alla kanaler</string>
+    <string name="dis_no_profile">Dispatcharr-servern har ingen kanalprofil som heter ”%1$s”</string>
+    <string name="dis_people_title">Vem använder den här TV:n?</string>
+    <string name="dis_people_expl">Markera de kanalprofiler i Dispatcharr som ska ställas in. Var och en får egna kanaler och en egen guide. Ingen markerad: en spellista med alla kanaler.</string>
+    <string name="dis_people_more">Markera de kanalprofiler som ska läggas till.</string>
+    <string name="dis_people_ready">Inställda: %1$s. Byt genom att hålla in OK på en kanal i guiden och välja ”Vem tittar?”.</string>
+    <string name="dis_people_failed">Kunde inte laddas: %1$s</string>
+    <string name="dis_profiles_unread">Kanalprofilerna kunde inte läsas. Skriv ett namn eller spara igen för alla kanaler.</string>
+    <string name="dis_profiles">Kanalprofiler</string>
+    <string name="dis_profiles_expl">Lägg till andras kanaler från den här Dispatcharr-servern</string>
+    <string name="dis_profiles_none">Alla kanalprofiler på servern är inställda</string>
 </resources>

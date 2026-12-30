@@ -68,6 +68,17 @@ class EpgImporterTest {
         assertEquals("bbc one hd", names.single { it.displayName == "BBC One HD" }.normalisedName)
     }
 
+    @Test
+    fun keepsWhoPlays() = runTest {
+        val at = "start=\"${fmt.format(Instant.ofEpochMilli(now))} +0000\" stop=\"${fmt.format(Instant.ofEpochMilli(now + 60_000))} +0000\""
+        server.enqueue(MockResponse().setBody("""<tv><channel id="c"><display-name>C</display-name></channel><programme $at channel="c"><title>NFL Football</title>
+            <sub-title>Bengals at Steelers</sub-title><desc>From Acrisure Stadium in Pittsburgh.</desc><category>Sports event</category></programme></tv>"""))
+        val src = source("/m.xml")
+        importer().import(src, daysToKeep = 7, pastDays = 1)
+        val row = db.programmeDao().window(listOf(ProgrammeEntity.key(src.id, "c")), 0, Long.MAX_VALUE).single()
+        assertEquals(listOf("NFL Football", "From Acrisure Stadium in Pittsburgh.", "Bengals at Steelers"), listOf(row.title, row.desc, row.matchup))
+    }
+
     private fun prog(ch: String, i: Int): String {
         val s = now + i * 60_000L
         return "<programme start=\"${fmt.format(Instant.ofEpochMilli(s))} +0000\" stop=\"${fmt.format(Instant.ofEpochMilli(s + 60_000))} +0000\" channel=\"$ch\"><title>$ch$i</title></programme>"

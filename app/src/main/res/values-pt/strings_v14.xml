@@ -66,6 +66,8 @@
     <string name="home_uhd_none">Nenhum canal UHD está a transmitir isto</string>
     <string name="set_a_theme_celestial_stream">Celestial Stream</string>
     <string name="pl_theme_desc_celestial_stream">Celestial Glass com a imagem do programa no topo e o canal a dar numa pequena janela em baixo à direita.</string>
+    <string name="set_a_theme_cobalt_glass">Cobalt Glass</string>
+    <string name="pl_theme_desc_cobalt_glass">Mosaicos de vidro azul sobre fundo escuro, com destaque e linha da hora em azul-cobalto.</string>
     <string name="live_return_key_back">Voltar</string>
     <string name="live_return_press">Prima %1$s para voltar ao ecrã inteiro</string>
     <string name="live_return_hold">Mantenha %1$s premido para voltar ao ecrã inteiro</string>
@@ -153,4 +155,6 @@
     <string name="vod_job_director">Realização</string>
     <string name="vod_job_producer">Produção</string>
     <string name="vod_job_executive_producer">Produção executiva</string>
+    <string name="set_a_matchups">Desporto: mostrar o jogo</string>
+    <string name="set_a_matchups_expl">Acrescenta quem joga aos programas desportivos do guia, p. ex. Bengals at Steelers por baixo de NFL Football, se os dados o indicarem. A partir da próxima atualização do guia</string>
 </resources>

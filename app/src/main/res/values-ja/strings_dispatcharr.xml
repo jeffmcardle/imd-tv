@@ -12,4 +12,19 @@
     <string name="dis_failed_server">サーバーで失敗しました</string>
     <string name="dis_save_anyway">このまま保存</string>
     <string name="dis_api_key">API キー (任意)</string>
+    <string name="dis_whos_watching">視聴するのは誰？</string>
+    <string name="dis_profile">チャンネルプロファイル</string>
+    <string name="dis_profile_all">すべてのチャンネル</string>
+    <string name="dis_profile_type">名前を入力…</string>
+    <string name="dis_profile_hint">Dispatcharr と同じ名前。空欄: すべてのチャンネル</string>
+    <string name="dis_no_profile">Dispatcharr サーバーにチャンネルプロファイル「%1$s」がありません</string>
+    <string name="dis_people_title">このテレビを使うのは誰ですか？</string>
+    <string name="dis_people_expl">設定するDispatcharrのチャンネルプロファイルを選んでください。それぞれに専用のチャンネルと番組表が用意されます。選ばない場合は、全チャンネルのプレイリストを1つ作成します。</string>
+    <string name="dis_people_more">追加するチャンネルプロファイルを選んでください。</string>
+    <string name="dis_people_ready">設定済み：%1$s。切り替えるには、番組表のチャンネルでOKを長押しし、「視聴するのは誰？」を選びます。</string>
+    <string name="dis_people_failed">読み込めませんでした：%1$s</string>
+    <string name="dis_profiles_unread">チャンネルプロファイルを読み取れませんでした。名前を入力するか、もう一度保存して全チャンネルを使用してください。</string>
+    <string name="dis_profiles">チャンネルプロファイル</string>
+    <string name="dis_profiles_expl">このDispatcharrサーバーからほかの人のチャンネルを追加</string>
+    <string name="dis_profiles_none">サーバーのすべてのチャンネルプロファイルが設定済みです</string>
 </resources>

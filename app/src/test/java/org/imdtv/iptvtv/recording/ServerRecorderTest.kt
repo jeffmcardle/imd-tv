@@ -1,6 +1,7 @@
 package org.imdtv.iptvtv.recording
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -223,5 +224,41 @@ class ServerRecorderTest {
         val stop = server.takeRequest()
         assertEquals("POST", stop.method); assertEquals("/api/channels/recordings/44/stop/", stop.path)
         rows().single().let { assertEquals(RecStatus.STOPPED, it.status); assertEquals(44, it.serverId) }
+    }
+
+    /** Two people's playlists on one server: each mirrors all its recordings. */
+    private suspend fun twoPeople(): Pair<ChannelEntity, ChannelEntity> {
+        val a = channel()
+        val p = db.providerDao().insert(provider().copy(id = 0, name = "Bob", channelProfile = "bob"))
+        db.channelDao().upsert(listOf(a.copy(id = 0, providerId = p, categoryId = null)))
+        repeat(2) { ok("[${rec(7, 12, "scheduled")}]"); ok("""[{"id":12,"uuid":"abc-uuid"}]""") }
+        db.providerDao().all().forEach { recorder.sync(it) }
+        return a to db.channelDao().byProvider(p).single()
+    }
+
+    @Test fun eachServerRecordingIsListedOnce() = runTest {
+        val (a, b) = twoPeople()
+        db.recordingDao().insert(RecordingEntity(providerId = a.providerId, channelId = a.id, channelName = "News 24", channelLogo = null, title = "On the box", description = null,
+            scheduledStart = now, scheduledEnd = now + MIN, programmeStart = null, status = RecStatus.DONE))
+        assertEquals(3, rows().size)
+        val active = kotlinx.coroutines.flow.MutableStateFlow<Long?>(a.providerId)
+        val r = RecordingRepository(db, settings = { AppSettings(recordingOn = true) }, arm = {}, disarm = {}, limitOf = { null }, storedLimit = { null }, activeProviderId = { null },
+            startService = {}, stopService = {}, stopPlayer = {}, watching = { false }, scope = this, now = { now }, server = recorder, activeDispatcharr = active)
+        suspend fun listed() = r.observe().first().map { it.title to it.providerId }.toSet()
+
+        assertEquals(setOf("Match" to a.providerId, "On the box" to a.providerId), listed())
+        active.value = b.providerId // the box's own stays, whoever is watching
+        assertEquals(setOf("Match" to b.providerId, "On the box" to a.providerId), listed())
+        active.value = null // another type of playlist in use
+        assertEquals(1, r.observe().first().count { it.title == "Match" })
+        // The guide's red dot: once on each playlist's own channel.
+        assertEquals(setOf(a.id, b.id), r.marks().first().map { it.first }.toSet()); assertEquals(2, r.marks().first().size)
+    }
+
+    @Test fun deletingARecordingTakesItOffEveryPlaylist() = runTest {
+        val (a, _) = twoPeople()
+        code(204)
+        recorder.remove(db.recordingDao().serverRows(a.providerId).single())
+        assertTrue(rows().isEmpty())
     }
 }

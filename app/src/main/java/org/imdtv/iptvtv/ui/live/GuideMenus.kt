@@ -85,6 +85,8 @@ internal sealed interface GuideMenu {
     /** One of your categories (rename, delete and priority stay in Settings). */
     data class Group(val g: org.imdtv.iptvtv.data.db.CustomGroupEntity, val horizontal: Boolean = false) : GuideMenu
     data object Favourites : GuideMenu
+    /** Who's watching?: the Dispatcharr playlists by name. */
+    data object People : GuideMenu
     /** Sort by: Playlist and A–Z switches, and Sort A–Z once. */
     data class Sort(val entry: RailEntry) : GuideMenu
     /** Move chosen in a list that isn't sorted Manually: confirm the switch first. */
@@ -117,18 +119,20 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
     val recordingOn by vm.recordingOn.collectAsState()
     val recordingOnChannel by vm.recordingOnChannel.collectAsState()
     val marks by vm.marks.collectAsState()
+    val people by vm.people.collectAsState()
     val reminders by vm.reminders.collectAsState()
     when (m) {
         is GuideMenu.Channel -> {
             // Items opening another menu (a ›): Add to category, Recording, Catch-up, Guide options, Merge options, Change logo.
             val more = setOf(R.string.live_menu_add_to_category, R.string.live_menu_recording, R.string.live_menu_catchup, R.string.live_menu_guide_options,
-                R.string.live_menu_merge_options, R.string.live_menu_change_logo, R.string.live_menu_move_to).map { stringResource(it) }.toSet()
+                R.string.live_menu_merge_options, R.string.live_menu_change_logo, R.string.live_menu_move_to, R.string.dis_whos_watching).map { stringResource(it) }.toSet()
             ContextMenu(m.ch.displayName(strip), buildList<Pair<String, () -> Unit>> {
             val fav = m.ch.id in favourites
             add((if (fav) stringResource(R.string.live_menu_fav_remove) else stringResource(R.string.live_menu_fav_add)) to {
                 if (fav && entry == RailEntry.Favourites) state.refocusOnChange = true
                 vm.toggleFavourite(m.ch); state.menu = null
             })
+            if (state.hasGrid && people.size > 1) add(stringResource(R.string.dis_whos_watching) to { state.menu = GuideMenu.People })
             add(stringResource(R.string.live_menu_add_to_category) to { state.menu = GuideMenu.AddTo(m.ch) })
             if (entry is RailEntry.Provider) add(stringResource(R.string.live_menu_move_to) to { state.menu = GuideMenu.MoveTo(m.ch) })
             (entry as? RailEntry.Custom)?.let { e ->
@@ -152,7 +156,13 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
             })
             add(stringResource(R.string.live_menu_rename) to { state.menu = GuideMenu.Rename(m.ch) })
             add(stringResource(R.string.live_menu_hide) to { state.refocusOnChange = true; vm.hide(m.ch); state.menu = null })
-            }.simple(vm.settings.value.simpleMode, R.string.live_menu_fav_remove, R.string.live_menu_fav_add, R.string.live_menu_from_start, R.string.live_menu_catchup), 0, more) { state.menu = null }
+            }.simple(vm.settings.value.simpleMode, R.string.live_menu_fav_remove, R.string.live_menu_fav_add, R.string.live_menu_from_start, R.string.live_menu_catchup, R.string.dis_whos_watching), 0, more) { state.menu = null }
+        }
+        is GuideMenu.People -> {
+            val active by vm.playlistId.collectAsState()
+            ContextMenu(stringResource(R.string.dis_whos_watching), people.map { (id, name) ->
+                (if (id == active) "✓  " else "") + name to { state.menu = null; state.railOpen = false; vm.watchAs(id) }
+            }, people.indexOfFirst { it.first == active }.coerceAtLeast(0)) { state.menu = null }
         }
         is GuideMenu.RecentCard -> ContextMenu(m.ch.displayName(strip), listOf(
             stringResource(R.string.live_menu_remove_from_group, stringResource(R.string.live_rail_recent)) to { state.refocusOnChange = true; vm.removeRecent(m.ch); state.menu = null },

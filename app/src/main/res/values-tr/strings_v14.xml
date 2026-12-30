@@ -66,6 +66,8 @@
     <string name="home_uhd_none">Bunu yayınlayan UHD kanalı yok</string>
     <string name="set_a_theme_celestial_stream">Celestial Stream</string>
     <string name="pl_theme_desc_celestial_stream">Üstte programın resmi, sağ altta küçük bir pencerede oynatılan kanal ile Celestial Glass.</string>
+    <string name="set_a_theme_cobalt_glass">Cobalt Glass</string>
+    <string name="pl_theme_desc_cobalt_glass">Koyu zemin üzerinde mavi cam kutular, kobalt mavisi vurgu ve zaman çizgisi.</string>
     <string name="live_return_key_back">Geri</string>
     <string name="live_return_press">Tam ekrana dönmek için %1$s tuşuna basın</string>
     <string name="live_return_hold">Tam ekrana dönmek için %1$s tuşunu basılı tutun</string>
@@ -153,4 +155,6 @@
     <string name="vod_job_director">Yönetmen</string>
     <string name="vod_job_producer">Yapımcı</string>
     <string name="vod_job_executive_producer">Yürütücü yapımcı</string>
+    <string name="set_a_matchups">Spor: Karşılaşmayı göster</string>
+    <string name="set_a_matchups_expl">Rehber verisinde varsa spor programlarına kimin oynadığını ekler, ör. NFL Football altında Bengals at Steelers. Sonraki rehber güncellemesinden itibaren geçerlidir</string>
 </resources>

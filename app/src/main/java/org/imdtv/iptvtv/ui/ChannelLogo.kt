@@ -42,6 +42,8 @@ val LocalShowNavHints = androidx.compose.runtime.staticCompositionLocalOf { true
 /** #129: the rail's hold jump is on Left/Right; their short presses then act on release. */
 val LocalRailHoldSides = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+/** Appearance › Live TV › Sports: Show the Matchup. */
+val LocalSportsMatchups = androidx.compose.runtime.staticCompositionLocalOf { false }
 /** Appearance › Title size: multiply a title's sp by this (font scale itself stays pinned to 1.0). */
 val LocalTitleScale = androidx.compose.runtime.staticCompositionLocalOf { 1f }
 /** Appearance › Movies & Series › Title size: the same for movie and series titles. */

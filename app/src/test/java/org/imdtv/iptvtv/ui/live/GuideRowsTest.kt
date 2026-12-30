@@ -41,4 +41,11 @@ class GuideRowsTest {
     }
 
     @Test fun toTopKeepsTheOthersInOrder() = assertEquals(listOf("c", "a", "b", "d"), toTop(listOf("a", "b", "c", "d"), 2))
+
+    @Test
+    fun aMatchupGetsItsOwnLineWhereItFits() {
+        assertEquals(12.5f, matchupTitleSp(36f, 12.5f)!!, 0f)
+        listOf(22f, 24f, 27f, 29.2f, 32f).forEach { h -> val sp = matchupTitleSp(h, 12.5f)!!; org.junit.Assert.assertTrue("$h", sp * 1.26f * (1 + MATCHUP_SCALE) <= h) }
+        assertEquals(null, matchupTitleSp(18.5f, 12.5f))
+    }
 }

@@ -44,6 +44,7 @@ import org.imdtv.iptvtv.data.settings.TopMenuDim
 import org.imdtv.iptvtv.data.settings.TopMenuStyle
 import org.imdtv.iptvtv.ui.theme.LocalGlassBackdrop
 import org.imdtv.iptvtv.ui.theme.LocalTheme
+import org.imdtv.iptvtv.ui.theme.cobaltGlass
 import org.imdtv.iptvtv.ui.theme.glass
 
 /**
@@ -89,11 +90,13 @@ fun GlassTopBar(
                 FocusBox(onClick = { onSelect(t) }, onFocused = { focusedTab = t },
                     modifier = (if (t == selected && selectedFocus != null) Modifier.focusRequester(selectedFocus) else Modifier)) { f ->
                     val fg = when { f -> Color.Black; t == selected -> Color.White; else -> LocalTheme.current.colors.muted }
+                    val cobalt = LocalTheme.current.takeIf { it.id == org.imdtv.iptvtv.data.settings.ThemeId.COBALT_GLASS && t == selected && !f }?.colors
                     val name = names[t.name] ?: stringResource(t.labelRes)
                     val iconOnly = style == TopMenuStyle.ICON || (style == TopMenuStyle.ICON_NAME && (t == Tab.SEARCH || t == Tab.SETTINGS))
                     Row(
                         Modifier.clip(RoundedCornerShape(15.dp))
-                            .background(when { f -> Color.White; t == selected -> Color(0x1FFFFFFF); else -> Color.Transparent })
+                            .then(if (cobalt != null) Modifier.cobaltGlass(cobalt, RoundedCornerShape(15.dp), selected = true)
+                                else Modifier.background(when { f -> Color.White; t == selected -> Color(0x1FFFFFFF); else -> Color.Transparent }))
                             .padding(horizontal = if (iconOnly) 9.dp else 13.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

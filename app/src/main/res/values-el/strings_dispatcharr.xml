@@ -12,4 +12,19 @@
     <string name="dis_failed_server">Απέτυχε στον διακομιστή</string>
     <string name="dis_save_anyway">Αποθήκευση ούτως ή άλλως</string>
     <string name="dis_api_key">Κλειδί API (προαιρετικό)</string>
+    <string name="dis_whos_watching">Ποιος παρακολουθεί;</string>
+    <string name="dis_profile">Προφίλ καναλιών</string>
+    <string name="dis_profile_all">Όλα τα κανάλια</string>
+    <string name="dis_profile_type">Πληκτρολογήστε όνομα…</string>
+    <string name="dis_profile_hint">Όπως στο Dispatcharr. Κενό: όλα τα κανάλια</string>
+    <string name="dis_no_profile">Ο διακομιστής Dispatcharr δεν έχει προφίλ καναλιών «%1$s»</string>
+    <string name="dis_people_title">Ποιος χρησιμοποιεί αυτή την τηλεόραση;</string>
+    <string name="dis_people_expl">Επιλέξτε τα προφίλ καναλιών του Dispatcharr που θα ρυθμιστούν. Καθένα έχει δικά του κανάλια και οδηγό. Χωρίς επιλογή: μία λίστα με όλα τα κανάλια.</string>
+    <string name="dis_people_more">Επιλέξτε τα προφίλ καναλιών που θα προστεθούν.</string>
+    <string name="dis_people_ready">Ρυθμίστηκαν: %1$s. Για αλλαγή, κρατήστε πατημένο το OK σε ένα κανάλι στον οδηγό και επιλέξτε «Ποιος παρακολουθεί;».</string>
+    <string name="dis_people_failed">Δεν φορτώθηκαν: %1$s</string>
+    <string name="dis_profiles_unread">Δεν ήταν δυνατή η ανάγνωση των προφίλ καναλιών. Πληκτρολογήστε ένα όνομα ή αποθηκεύστε ξανά για όλα τα κανάλια.</string>
+    <string name="dis_profiles">Προφίλ καναλιών</string>
+    <string name="dis_profiles_expl">Προσθήκη καναλιών άλλων ατόμων από αυτόν τον διακομιστή Dispatcharr</string>
+    <string name="dis_profiles_none">Όλα τα προφίλ καναλιών του διακομιστή έχουν ρυθμιστεί</string>
 </resources>

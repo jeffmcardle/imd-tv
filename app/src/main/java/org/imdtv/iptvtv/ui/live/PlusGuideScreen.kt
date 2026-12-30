@@ -160,7 +160,8 @@ fun PlusGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
                 onMove = { d -> state.railMove?.let { vm.moveRail(it.entry, d) } },
                 onMoveEnd = { cancel -> endRailMove(vm, state, cancel) },
                 modifier = Modifier.fillMaxWidth().height(26.dp),
-                playlistTab = vm.playlistName.collectAsState().value.takeIf { others.isNotEmpty() }, onPlaylist = { pickingPlaylist = true },
+                playlistTab = vm.playlistName.collectAsState().value.takeIf { others.isNotEmpty() || vm.people.collectAsState().value.size > 1 },
+                onPlaylist = { if (others.isEmpty()) state.menu = GuideMenu.People else pickingPlaylist = true },
             )
             // Panel full-bleed, content inside the TV-safe margin (overscan hides the outer edge).
             Column(Modifier.fillMaxSize().background(colors.panel).padding(start = 24.dp, end = 16.dp, top = 4.dp, bottom = 14.dp),

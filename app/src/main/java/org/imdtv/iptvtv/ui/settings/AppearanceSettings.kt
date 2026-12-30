@@ -114,7 +114,7 @@ fun AppearanceLiveRows(vm: SettingsViewModel, first: FocusRequester) {
         val rowChoices = guideRowChoices(s.headerSize, s.theme == ThemeId.LIQUID_GLASS)
         ChoiceRow(stringResource(R.string.set_a_guide_rows), stringResource(R.string.set_a_guide_rows_expl), rowChoices, s.guideRows, { "$it" }, f, default = rowChoices.first()) { n -> vm.update { it.copy(guideRows = n) } }
         ChoiceRow(stringResource(R.string.set_a_header_size), stringResource(R.string.set_a_header_size_expl), HeaderSize.entries, s.headerSize, { stringResource(it.labelRes) }, default = AppSettings().headerSize) { h -> vm.update { it.withHeader(h) } }
-        if (s.theme == ThemeId.CELESTIAL_GLASS) {
+        if (s.theme == ThemeId.CELESTIAL_GLASS || s.theme == ThemeId.COBALT_GLASS) {
             SwitchRow(stringResource(R.string.set_a_preview_fade), stringResource(R.string.set_a_preview_fade_expl), s.previewFade) { on -> vm.update { it.copy(previewFade = on) } }
         }
         SwitchRow(stringResource(R.string.set_a_rail_docked), stringResource(R.string.set_a_rail_docked_expl), s.railDocked) { on -> vm.update { it.copy(railDocked = on) } }
@@ -122,6 +122,7 @@ fun AppearanceLiveRows(vm: SettingsViewModel, first: FocusRequester) {
     }
     if (s.theme == ThemeId.TV_FRIEND) SwitchRow(stringResource(R.string.set_a_rail_docked), stringResource(R.string.set_a_rail_docked_expl), s.railDocked, f) { on -> vm.update { it.copy(railDocked = on) } }
     SwitchRow(stringResource(R.string.set_a_multi_line), stringResource(R.string.set_a_multi_line_expl), s.multiLineGuide, if (s.glass() || s.theme == ThemeId.TV_FRIEND) Modifier else f) { on -> vm.update { it.copy(multiLineGuide = on) } }
+    SwitchRow(stringResource(R.string.set_a_matchups), stringResource(R.string.set_a_matchups_expl), s.sportsMatchups) { on -> vm.update { it.copy(sportsMatchups = on) } }
     SettingsHeading(R.string.set_h_channel_names)
     ChoiceRow(stringResource(R.string.set_a_wide_names), stringResource(R.string.set_a_wide_names_expl), org.imdtv.iptvtv.data.settings.ChannelWidth.entries, s.channelWidth, { stringResource(it.labelRes) }, default = AppSettings().channelWidth) { v -> vm.update { it.copy(channelWidth = v) } }
     SwitchRow(stringResource(R.string.set_a_mark_playing), stringResource(R.string.set_a_mark_playing_expl), s.markPlaying) { on -> vm.update { it.copy(markPlaying = on) } }
@@ -249,6 +250,7 @@ fun DateTimeRows(vm: SettingsViewModel, first: FocusRequester) {
 internal fun themePreviewRes(t: ThemeId) = when (t) {
     ThemeId.CELESTIAL_GLASS -> R.drawable.theme_preview_celestial_glass
     ThemeId.CELESTIAL_STREAM -> R.drawable.theme_preview_celestial_stream
+    ThemeId.COBALT_GLASS -> R.drawable.theme_preview_cobalt_glass
     ThemeId.CELESTIAL_PLUS -> R.drawable.theme_preview_celestial_plus
     ThemeId.CELESTIAL_RETRO -> R.drawable.theme_preview_celestial_retro
     ThemeId.TV_FRIEND -> R.drawable.theme_preview_tv_friend

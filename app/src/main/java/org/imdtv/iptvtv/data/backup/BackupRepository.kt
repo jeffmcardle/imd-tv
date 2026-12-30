@@ -29,7 +29,7 @@ data class RestoreResult(val applied: Int, val skipped: Int)
 class BackupResult(val applied: Int, val skipped: Int, val failed: List<String>)
 
 /**
- * [added]: new playlists' ids (they need a guide import); [failed]: playlists that couldn't be downloaded, with why;
+ * [added]: ids of new playlists and of those with another channel profile (they need a guide import); [failed]: playlists that couldn't be downloaded, with why;
  * [guideChanged]: something the guide matcher reads changed, so channels need rematching.
  */
 data class MirrorResult(val added: List<Long>, val failed: List<String>, val guideChanged: Boolean)
@@ -105,7 +105,7 @@ class BackupRepository(
             channelEdits = chans.filter { it.customName != null || it.epgOffsetMinutes != null || webLogo(it.customLogo) != null }
                 .map { BChannelEdit(it.remoteId, it.customName, it.epgOffsetMinutes, webLogo(it.customLogo)) },
             guideLinks = guideLinks(p, own, login, remoteOf),
-            merges = chans.filter { !it.mergedAuto }.mapNotNull { c -> c.mergedInto?.let(remoteOf::get)?.let { BMerge(c.remoteId, it) } }, mergeOn = p.mergeOn, catchUpOffsetMinutes = p.catchUpOffsetMinutes,
+            merges = chans.filter { !it.mergedAuto }.mapNotNull { c -> c.mergedInto?.let(remoteOf::get)?.let { BMerge(c.remoteId, it) } }, mergeOn = p.mergeOn, catchUpOffsetMinutes = p.catchUpOffsetMinutes, channelProfile = p.channelProfile,
             progress = if (withProgress) progress(p.id) else emptyList(),
             username = if (!logins) null else m3u?.username ?: p.username,
             password = if (!logins) null else m3u?.password ?: p.password,
@@ -126,7 +126,7 @@ class BackupRepository(
         val recent = db.recentDao().all(p.id).filter { it.watchedAt > since }
         val remote = if (recent.isEmpty()) emptyMap() else db.channelDao().remoteIds(p.id).associate { it.id to it.remoteId }
         SHistory(p.type.name, if (p.type == ProviderType.M3U) m3uBackupUrl(p.url) else p.url, loginOf(p), progress(p.id, since),
-            recent.mapNotNull { r -> remote[r.channelId]?.let { SRecent(it, r.watchedAt) } }).takeIf { it.progress.isNotEmpty() || it.recents.isNotEmpty() }
+            recent.mapNotNull { r -> remote[r.channelId]?.let { SRecent(it, r.watchedAt) } }, p.channelProfile).takeIf { it.progress.isNotEmpty() || it.recents.isNotEmpty() }
     }
 
     /** Adds the other box's history: the newer of two positions stands; playlists, titles and channels not here are left out.
@@ -134,8 +134,8 @@ class BackupRepository(
     suspend fun mergeHistory(list: List<SHistory>, seen: Set<String> = emptySet()): Set<String> {
         val known = HashSet<String>()
         list.forEach { h ->
-            val id = db.providerDao().all().find { it.type.name == h.type && (if (it.type == ProviderType.M3U) m3uBackupUrl(it.url) else it.url) == h.url && loginOf(it) == h.username }?.id ?: return@forEach
-            val playlist = "${h.type} ${h.url} ${h.username}"
+            val id = db.providerDao().all().find { it.type.name == h.type && (if (it.type == ProviderType.M3U) m3uBackupUrl(it.url) else it.url) == h.url && loginOf(it) == h.username && it.channelProfile == h.profile }?.id ?: return@forEach
+            val playlist = "${h.type} ${h.url} ${h.username}" + if (h.profile.isEmpty()) "" else " ${h.profile}"
             fun key(b: BProgress) = "$playlist ${b.kind} ${b.remoteId} ${b.episode} ${b.updatedAt}"
             fun key(r: SRecent) = "$playlist ${r.channel} ${r.at}"
             db.withTransaction {
@@ -192,7 +192,7 @@ class BackupRepository(
      * syncs, then applies categories, groups and favourites by remoteId. Throws what the sync throws.
      */
     suspend fun restorePlaylist(b: BPlaylist, username: String?, password: String?, onStage: (SyncStage) -> Unit = {}, onProgress: (String) -> Unit): RestoreResult =
-        put(b, username, password, mirror = false, onStage, onProgress).second
+        put(b, username, password, mirror = false, onStage, onProgress = onProgress).second
 
     /** Every playlist of [b] (one that needs a login and has none, here or in [logins] by index, is left out), then its settings. One that fails is named by [message]. */
     suspend fun restore(
@@ -208,7 +208,7 @@ class BackupRepository(
             if (needsLogin(pl) && login == null && !hasLogin(pl)) return@forEachIndexed
             onPlaylist(pl)
             try {
-                val (id, r) = put(pl, login?.first, login?.second, mirror = false, onStage) { onProgress(pl, it) }
+                val (id, r) = put(pl, login?.first, login?.second, mirror = false, onStage, ids.values) { onProgress(pl, it) }
                 after(id)
                 ids[i] = id
                 applied += r.applied; skipped += r.skipped
@@ -247,13 +247,16 @@ class BackupRepository(
      * can't be downloaded here (e.g. a localhost address) is left out and named in [MirrorResult.failed]; the rest go on.
      */
     suspend fun mirror(s: org.imdtv.iptvtv.data.sync.SyncSnapshot, onPlaylist: (BPlaylist) -> Unit = {}, onStage: (SyncStage) -> Unit = {}, onProgress: (String) -> Unit): MirrorResult {
-        val before = db.providerDao().ids().toSet()
+        val before = db.providerDao().all().associate { it.id to it.channelProfile }
+        val taken = HashSet<Long>()
+        // Several Dispatcharr playlists: who's watching is this box's own choice, so which of them are switched on stays as it is here.
+        val people = s.backup.playlists.count { it.type == ProviderType.DISPATCHARR.name } > 1
         val failed = mutableListOf<String>()
         val guideBefore = guideInputs()
         val wasActive = providers.activeProviderId.first()
         val ids = s.backup.playlists.mapIndexedNotNull { i, b ->
             onPlaylist(b)
-            try { s.logins.getOrNull(i).let { i to put(b, it?.username, it?.password, mirror = true, onStage, onProgress).first } }
+            try { s.logins.getOrNull(i).let { i to put(b, it?.username, it?.password, mirror = true, onStage, taken, keepEnabled = people && b.type == ProviderType.DISPATCHARR.name, onProgress).first.also { id -> taken += id } } }
             catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 failed += "${b.name} (${e.message ?: e::class.simpleName})"; null
@@ -266,38 +269,44 @@ class BackupRepository(
         putCrossMerges(s.backup, ids)
         restoreSettings(s.backup.settings, mirror = true)
         putPlaylistOrder(s.backup, ids)
-        return MirrorResult(keep.filter { it !in before }, failed, guideInputs() != guideBefore)
+        val after = db.providerDao().all().associate { it.id to it.channelProfile }
+        return MirrorResult(keep.filter { before[it] != after[it] }, failed, guideInputs() != guideBefore)
     }
 
     /** What EpgMatcher.rematch reads besides the catalogue: each playlist's guide sources and the guide settings. */
     private suspend fun guideInputs(): List<Any> = settings.settings.first().let { listOf(it.guideOrder, it.borrowSiblingGuide, it.guidesOff) } +
         db.providerDao().ids().map { id -> id to db.epgDao().sources(id).map { it.url to it.priority }.sortedBy { it.first } }
 
-    private suspend fun put(b: BPlaylist, username: String?, password: String?, mirror: Boolean, onStage: (SyncStage) -> Unit, onProgress: (String) -> Unit): Pair<Long, RestoreResult> {
+    /** [taken]: playlists here that others of the same backup were put in. [keepEnabled]: one already here stays switched on or off. */
+    private suspend fun put(b: BPlaylist, username: String?, password: String?, mirror: Boolean, onStage: (SyncStage) -> Unit, taken: Collection<Long> = emptySet(), keepEnabled: Boolean = false, onProgress: (String) -> Unit): Pair<Long, RestoreResult> {
         val type = ProviderType.entries.find { it.name == b.type } ?: throw BackupException("Unknown playlist type ${b.type}")
         val format = StreamFormat.entries.find { it.name == b.streamFormat } ?: StreamFormat.TS
         val same = db.providerDao().all().filter { it.type == type && (it.url == b.url || m3uBackupUrl(it.url) == b.url) }
         // #159: one server can hold several logins. Given one, only that login's playlist is the same; else the same name, else the first.
-        val existing = if (username != null) same.find { loginOf(it) == username } else same.find { it.name == b.name } ?: same.firstOrNull()
+        // Dispatcharr has no login to tell them apart: its channel profile and name do, and two never go into one.
+        val existing = if (type == ProviderType.DISPATCHARR) same.filter { it.id !in taken }.let { l -> l.find { it.channelProfile == b.channelProfile && it.name == b.name }
+            ?: l.find { it.channelProfile == b.channelProfile } ?: l.find { it.name == b.name } }
+        else if (username != null) same.find { loginOf(it) == username } else same.find { it.name == b.name } ?: same.firstOrNull()
         // M3U: the login goes back into the address (it never had separate fields); Xtream keeps it in its fields.
         val m3uLogin = if (type == ProviderType.M3U && username != null && password != null) Login(username, password) else null
         val url = m3uLogin?.let { withLogin(b.url, it) } ?: existing?.url ?: b.url
         val id = if (existing != null) {
             providers.update(existing.copy(name = b.name, url = url,
                 username = if (m3uLogin != null) existing.username else username ?: existing.username,
-                password = if (m3uLogin != null) existing.password else password ?: existing.password, userAgent = b.userAgent, streamFormat = format))
+                password = if (m3uLogin != null) existing.password else password ?: existing.password, userAgent = b.userAgent, streamFormat = format, channelProfile = b.channelProfile,
+                lastSync = existing.lastSync.takeIf { existing.channelProfile == b.channelProfile })) // null: loaded below, or next time if that fails
             existing.id
         } else {
             providers.add(ProviderEntity(name = b.name, type = type, url = url,
                 username = username.takeIf { m3uLogin == null }, password = password.takeIf { m3uLogin == null },
-                userAgent = b.userAgent, streamFormat = format, epgOverrideUrls = emptyList(), lastSync = null))
+                userAgent = b.userAgent, streamFormat = format, epgOverrideUrls = emptyList(), lastSync = null, channelProfile = b.channelProfile))
         }
         db.providerDao().setNameStrip(id, b.nameStrip)
         db.providerDao().setCategoryStrip(id, b.categoryStrip)
         db.providerDao().setContentOff(id, b.contentOff) // before the sync below, which follows it
-        db.providerDao().setEnabled(id, b.enabled)
+        if (existing == null || !keepEnabled) db.providerDao().setEnabled(id, b.enabled)
         restoreEpgSources(id, b.epgSources)
-        if (!mirror || existing?.lastSync == null || existing.contentOff != b.contentOff) providers.syncNow(id, onStage, onProgress)
+        if (!mirror || existing?.lastSync == null || existing.contentOff != b.contentOff || existing.channelProfile != b.channelProfile) providers.syncNow(id, onStage, onProgress)
         return id to db.withTransaction {
             if (mirror) {
                 db.favouriteDao().deleteForProvider(id)

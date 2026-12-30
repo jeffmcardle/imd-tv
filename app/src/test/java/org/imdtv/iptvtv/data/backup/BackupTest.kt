@@ -832,4 +832,61 @@ class BackupTest {
         val back = decodeBackup(encodeBackup(Backup(playlists = emptyList(), settings = BSettings.of(s)))).settings.toAppSettings(null)
         assertEquals(Triple(false, true, false), Triple(back.vodTrending, back.vodAutoLibrary, back.vodAutoLibraryAll))
     }
+
+    private fun dispatcharr(name: String, profile: String) = ProviderEntity(name = name, type = ProviderType.DISPATCHARR, url = "http://d", username = null, password = null,
+        userAgent = null, streamFormat = StreamFormat.TS, epgOverrideUrls = emptyList(), lastSync = null, channelProfile = profile)
+    private suspend fun Env.addSynced(p: ProviderEntity) = providers.add(p).also { providers.syncNow(it) }
+    private suspend fun Env.profiles() = db.providerDao().all().map { it.name to it.channelProfile }.toSet()
+
+    @Test fun channelProfilesOfOneServerSurviveABackup() = runTest {
+        val a = env()
+        a.addSynced(dispatcharr("Ann", "ann")); a.addSynced(dispatcharr("Bob", "bob b"))
+        val json = encodeBackup(a.backup.create())
+        val b = env()
+        repeat(2) { // again over what's there: nothing doubled, nothing overwritten by the other
+            b.backup.restore(decodeBackup(json), emptyMap(), { true }, { it.message.orEmpty() })
+            assertEquals(setOf("Ann" to "ann", "Bob" to "bob b"), b.profiles())
+            assertEquals(2, b.db.providerDao().ids().size)
+        }
+    }
+
+    @Test fun anOlderBackupHasNoChannelProfile() = runTest {
+        val a = env()
+        a.addSynced(dispatcharr("Ann", ""))
+        val json = encodeBackup(a.backup.create()).replace(Regex(""","channelProfile":\s*"[^"]*"|"channelProfile":\s*"[^"]*",?"""), "")
+        assertFalse(json.contains("channelProfile"))
+        assertEquals("", decodeBackup(json).playlists.single().channelProfile)
+    }
+
+    @Test fun syncCarriesChannelProfilesButNotWhoIsWatching() = runTest {
+        val a = env()
+        val ann = a.addSynced(dispatcharr("Ann", "ann")); a.addSynced(dispatcharr("Bob", "bob"))
+        a.providers.watchAs(ann)
+        val f = env()
+        f.backup.mirror(a.backup.syncSnapshot()) {}
+        assertEquals(setOf("Ann" to "ann", "Bob" to "bob"), f.profiles())
+
+        // Bob watches on the follower: the master's next copy leaves that alone.
+        val bob = f.db.providerDao().all().single { it.name == "Bob" }.id
+        f.providers.watchAs(bob)
+        assertTrue(f.backup.mirror(a.backup.syncSnapshot()) {}.added.isEmpty())
+        assertEquals(bob, f.providers.activeProviderId.first())
+        assertEquals(listOf("Bob"), f.db.providerDao().all().filter { it.enabled }.map { it.name })
+
+        // Another profile on the master: loaded again on the follower, its guide too, in the same playlist.
+        a.providers.update(a.db.providerDao().get(ann)!!.copy(channelProfile = "ann 2"))
+        val id = f.db.providerDao().all().single { it.name == "Ann" }.id
+        assertEquals(listOf(id), f.backup.mirror(a.backup.syncSnapshot()) {}.added)
+        assertEquals("ann 2", f.db.providerDao().get(id)!!.channelProfile)
+    }
+
+    @Test fun watchHistoryGoesToTheSameChannelProfile() = runTest {
+        val a = env(); val b = env()
+        for (e in listOf(a, b)) { e.addSynced(dispatcharr("Ann", "ann")); e.addSynced(dispatcharr("Bob", "bob")) }
+        suspend fun Env.id(name: String) = db.providerDao().all().single { it.name == name }.id
+        a.db.recentDao().record(a.id("Bob"), a.db.channelDao().byProvider(a.id("Bob")).first().id, 100)
+        b.backup.mergeHistory(decodeHistory(encodeHistory(a.backup.history(0))))
+        assertEquals(1, b.db.recentDao().all(b.id("Bob")).size)
+        assertTrue(b.db.recentDao().all(b.id("Ann")).isEmpty())
+    }
 }

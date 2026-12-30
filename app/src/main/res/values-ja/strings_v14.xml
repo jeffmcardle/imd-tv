@@ -66,6 +66,8 @@
     <string name="home_uhd_none">これを放送中のUHDチャンネルはありません</string>
     <string name="set_a_theme_celestial_stream">Celestial Stream</string>
     <string name="pl_theme_desc_celestial_stream">Celestial Glassに、上部の番組画像と、右下の小さなウィンドウで再生中のチャンネルを加えたテーマです。</string>
+    <string name="set_a_theme_cobalt_glass">Cobalt Glass</string>
+    <string name="pl_theme_desc_cobalt_glass">暗い背景に青いガラスのタイル、コバルトブルーのハイライトと時刻線のテーマです。</string>
     <string name="live_return_key_back">戻る</string>
     <string name="live_return_press">%1$sを押すと全画面に戻ります</string>
     <string name="live_return_hold">%1$sを長押しすると全画面に戻ります</string>
@@ -153,4 +155,6 @@
     <string name="vod_job_director">監督</string>
     <string name="vod_job_producer">プロデューサー</string>
     <string name="vod_job_executive_producer">製作総指揮</string>
+    <string name="set_a_matchups">スポーツ：対戦カードを表示</string>
+    <string name="set_a_matchups_expl">番組表のデータにある場合、スポーツ番組のタイトル（NFL Football など）の下に Bengals at Steelers のように対戦カードを表示します。次回の番組表更新から有効です</string>
 </resources>

@@ -16,7 +16,10 @@ android {
     packaging { resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF" }
 
     defaultConfig {
-        applicationId = "org.imdtv.iptvtv"
+        // This fork's own id, so it installs beside the official app; the namespace stays, for merging from upstream.
+        applicationId = "org.imdtv.iptvtv.fork"
+        // The in-app updater offers the official releases, which can't install over this app (other id and key).
+        buildConfigField("boolean", "UPDATER", "false")
         // 25: Fire Stick 4K 1st gen (Fire OS 6 = Android 7.1) said "problem parsing the package" at 26 (#30).
         minSdk = 25
         targetSdk = 35

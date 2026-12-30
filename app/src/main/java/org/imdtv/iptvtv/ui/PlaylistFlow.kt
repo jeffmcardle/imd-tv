@@ -207,6 +207,7 @@ private fun count(n: Int): String = String.format(LocalConfiguration.current.loc
 private fun themeDescRes(t: org.imdtv.iptvtv.data.settings.ThemeId) = when (t) {
     org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_GLASS -> R.string.pl_theme_desc_celestial_glass
     org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_STREAM -> R.string.pl_theme_desc_celestial_stream
+    org.imdtv.iptvtv.data.settings.ThemeId.COBALT_GLASS -> R.string.pl_theme_desc_cobalt_glass
     org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_Q -> R.string.pl_theme_desc_celestial_q
     org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_PLUS -> R.string.pl_theme_desc_celestial_plus
     org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_RETRO -> R.string.pl_theme_desc_celestial_retro
@@ -243,6 +244,36 @@ fun ThemePickScreen(current: org.imdtv.iptvtv.data.settings.ThemeId, onPick: (or
                     }
                 }
             }
+        }
+    }
+}
+
+/** Dispatcharr's channel profiles: OK ticks who uses this TV, then Continue. Back goes to what was open before. */
+@Composable
+fun PeopleScreen(state: FormState, onDone: (List<String>) -> Unit, onBack: () -> Unit) {
+    val names = state.people ?: return
+    val c = LocalTheme.current.colors
+    val picked = remember { mutableStateListOf<String>() }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { for (i in 0 until 10) { withFrameNanos { }; if (runCatching { first.requestFocus() }.isSuccess) break } }
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize().padding(EDGE), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Heading(stringResource(R.string.dis_people_title), stringResource(if (state.job == FormJob.EDIT) R.string.dis_people_more else R.string.dis_people_expl))
+        state.error?.let { Text(it, fontSize = 14.sp, color = Color(0xFFFF8A80)) }
+        LazyColumn(Modifier.weight(1f).width(560.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(names, key = { it }) { n ->
+                val on = n in picked
+                FocusBox(onClick = { if (!picked.remove(n)) picked.add(n) }, modifier = if (n == names.first()) Modifier.focusRequester(first) else Modifier) { f ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (f) Color.White else Color(0x14FFFFFF)).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(n.ifEmpty { stringResource(R.string.dis_profile_all) }, fontSize = 16.sp, color = if (f) Color.Black else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(if (on) "✓" else "", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (f) Color.Black else c.accent)
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            PillButton(stringResource(R.string.pl_continue)) { onDone(names.filter { it in picked }) }
+            Text(stringResource(R.string.pl_selected, picked.size), fontSize = 14.sp, color = c.muted)
         }
     }
 }

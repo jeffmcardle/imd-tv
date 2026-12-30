@@ -66,6 +66,8 @@
     <string name="home_uhd_none">Κανένα κανάλι UHD δεν το δείχνει τώρα</string>
     <string name="set_a_theme_celestial_stream">Celestial Stream</string>
     <string name="pl_theme_desc_celestial_stream">Το Celestial Glass με την εικόνα του προγράμματος πάνω και το κανάλι που παίζει σε μικρό παράθυρο κάτω δεξιά.</string>
+    <string name="set_a_theme_cobalt_glass">Cobalt Glass</string>
+    <string name="pl_theme_desc_cobalt_glass">Μπλε γυάλινα πλακίδια σε σκούρο φόντο, με επισήμανση και γραμμή ώρας σε μπλε του κοβαλτίου.</string>
     <string name="live_return_key_back">Πίσω</string>
     <string name="live_return_press">Πατήστε %1$s για πλήρη οθόνη</string>
     <string name="live_return_hold">Κρατήστε πατημένο το %1$s για πλήρη οθόνη</string>
@@ -153,4 +155,6 @@
     <string name="vod_job_director">Σκηνοθεσία</string>
     <string name="vod_job_producer">Παραγωγή</string>
     <string name="vod_job_executive_producer">Εκτέλεση παραγωγής</string>
+    <string name="set_a_matchups">Αθλητικά: Εμφάνιση αναμέτρησης</string>
+    <string name="set_a_matchups_expl">Προσθέτει στα αθλητικά προγράμματα του οδηγού ποιοι παίζουν, π.χ. Bengals at Steelers κάτω από το NFL Football, όταν υπάρχει στα δεδομένα του. Ισχύει από την επόμενη ενημέρωση του οδηγού</string>
 </resources>

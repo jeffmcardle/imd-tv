@@ -248,6 +248,7 @@ fun CategoryRail(vm: LiveViewModel, state: GuideState, menu: androidx.compose.ui
     val showOthers = vm.settings.collectAsState().value.railOtherPlaylists
     val collapsed by vm.activeCollapsed.collectAsState()
     val activeName by vm.playlistName.collectAsState()
+    val people by vm.people.collectAsState()
     var picking by remember { mutableStateOf(false) }
     // #118: other playlists hidden, so the header row picks one instead.
     if (picking) org.imdtv.iptvtv.ui.ContextMenu(stringResource(R.string.live_rail_pick_playlist), others.map { o ->
@@ -271,9 +272,10 @@ fun CategoryRail(vm: LiveViewModel, state: GuideState, menu: androidx.compose.ui
             onPickOther = { cat -> vm.activeCollapsed.value = false; vm.usePlaylistAt(cat.providerId, cat.id); state.railOpen = false },
             docked = docked, enterable = !docked || state.railOpen,
             // #108: with other playlists listed, this playlist gets a header too, so it can be closed like theirs.
-            activeTitle = activeName.takeIf { others.isNotEmpty() }, activeOpen = !showOthers || !collapsed,
-            activeTrailing = if (!showOthers) "›" else if (collapsed) "⌄" else "⌃",
-            onActiveHeader = { if (showOthers) vm.activeCollapsed.value = !collapsed else picking = true },
+            // No others but several Dispatcharr playlists: the header opens Who's watching?.
+            activeTitle = activeName.takeIf { others.isNotEmpty() || people.size > 1 }, activeOpen = !showOthers || !collapsed || others.isEmpty(),
+            activeTrailing = if (!showOthers || others.isEmpty()) "›" else if (collapsed) "⌄" else "⌃",
+            onActiveHeader = { if (others.isEmpty()) state.menu = GuideMenu.People else if (showOthers) vm.activeCollapsed.value = !collapsed else picking = true },
             onFocusPick = if (vm.settings.collectAsState().value.railOpenOnFocus) { { e -> if (e.key != entry?.key) vm.select(e) } } else null,
             // #172: docked under the top menu (not TV Friend's side menu), Up from the top goes to it, as Back does.
             onUpOut = if (docked && onLeft == null) { { state.heldFocus = menu; state.railOpen = false } } else null,
